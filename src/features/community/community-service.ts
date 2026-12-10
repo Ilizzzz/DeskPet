@@ -14,14 +14,11 @@ import {
   revealCells,
   STORY_CHAPTERS,
   streetResident,
-  type CommunityAction,
-  type CommunityPlace,
 } from '../../data/catalogs/community';
 import { grantReward } from '../../services/rewards/rewards';
 import type {
   CommunityStoryChapter,
   MapPoint,
-  CommunityMemory,
   CommunityResult,
   CommunitySnapshot,
   HomeTheme,
@@ -67,7 +64,6 @@ export class CommunityService {
       position: { x: state.x, y: state.y },
       homeTheme: state.home_theme,
       visits,
-      dailyVisits: visits.filter((v) => v.visitedToday).length,
       dailyClaimed: !!this.db
         .prepare('SELECT 1 FROM community_rewards WHERE reward_key = ?')
         .get(`daily:${today}`),
@@ -481,5 +477,3 @@ export class CommunityService {
     }
   }
 }
-
-export type { CommunityAction, CommunityMemory, CommunityPlace };

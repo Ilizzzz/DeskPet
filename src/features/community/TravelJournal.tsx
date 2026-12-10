@@ -44,7 +44,7 @@ export function TravelJournal({
         <>
           <p>
             发现 {state.visits.filter((v) => v.days > 0).length}/12 个地点 · 收藏{' '}
-            {state.souvenirs.length}/6 张纪念卡 · 今日拜访 {state.dailyVisits} 处
+            {state.souvenirs.length}/6 张纪念卡 · 今日委托 {state.questsDone}/{state.quests.length}
           </p>
           <div className="journey-regions">
             {COMMUNITY_REGIONS.map((region) => {
@@ -97,7 +97,7 @@ export function TravelJournal({
               : state.pioneerClaimed
                 ? '已达成星邻探索家'
                 : '收集小镇六枚印章，成为星邻探索家'}{' '}
-            · {state.dailyClaimed ? '今日散步礼物已领取' : '每天拜访三处可领取散步礼物'}
+            · {state.dailyClaimed ? '今日委托奖励已领取' : '完成今日三条委托可领 90 星星币'}
           </p>
         </>
       )}

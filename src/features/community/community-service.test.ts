@@ -149,7 +149,6 @@ describe('community exploration', () => {
     visit(store, 0);
     expect(store.community.getSnapshot(new Date(2026, 11, 1))).toMatchObject({
       balance: 15,
-      dailyVisits: 1,
       visits: expect.arrayContaining([{ placeId: 'home', days: 1, visitedToday: true }]),
     });
     visit(store, 0, new Date(2026, 11, 2));
@@ -179,7 +178,6 @@ describe('community exploration', () => {
     expect(() => store.community.claim('pioneer', date)).toThrow();
     const tomorrow = new Date(2026, 11, 2);
     expect(store.community.getSnapshot(tomorrow)).toMatchObject({
-      dailyVisits: 0,
       dailyClaimed: false,
       questsDone: 0,
       pioneerClaimed: true,
@@ -200,7 +198,6 @@ describe('community exploration', () => {
       position: TOWN_SPAWN,
       balance: 0,
       homeTheme: 'mint',
-      dailyVisits: 0,
       pioneerClaimed: false,
     });
     expect(store.community.getSnapshot().visits.every((v) => v.days === 0)).toBe(true);

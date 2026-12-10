@@ -64,7 +64,6 @@ export interface CommunitySnapshot {
   position: MapPoint;
   homeTheme: HomeTheme;
   visits: { placeId: string; days: number; visitedToday: boolean }[];
-  dailyVisits: number;
   dailyClaimed: boolean;
   pioneerClaimed: boolean;
   balance: number;

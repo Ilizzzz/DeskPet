@@ -62,10 +62,16 @@
       `uiohook-napi` 与 `node-gyp-build`，原生 `.node` 已在 `app.asar.unpacked` 解包。
 - [x] 项目外冒烟：复制到 `%TEMP%` 运行 `DeskPet.exe --input-hook-smoke-test`，退出码 0。
 - [x] 出包：`npm run make` 生成 Squirrel 安装包；`DeskPet-6.0.0 Setup.exe`（152.4 MB）、
-      `DeskPet-6.0.0-win32-x64.zip`（154.9 MB）、`deskpet-6.0.0-full.nupkg` 与
+      `DeskPet-6.0.0-win32-x64.zip`（155.0 MB）、`deskpet-6.0.0-full.nupkg` 与
       `DeskPet-6.0.0-SHA256.txt` 已放入 `release/`。`release/` 中 5.0 的三个旧文件暂未删除。
-- [ ] 控制中心实际视觉检查与 Windows 干净环境安装、升级、卸载仍需人工执行，见文末清单；
-      自动化通过不等于桌面行为已验证。
+- [x] 控制中心视觉检查（6.0 修复后重跑）：经调试端口逐页截图核对，发现并修复两个真实问题——
+      内景动作面板压住 NPC 与对话框（新增控件已移出绝对定位的舞台，改为房间下方面板）；
+      主线卡片进度条与文字贴得过近（间距 4 → 7px、轨道色加深）。修复后 Cafe / 小屋 /
+      主线 / 委托页排版正常，家具图形按 `art` 区分显示。
+- [ ] Windows 10/11 干净环境安装、升级、卸载仍需人工执行，见文末清单。
+- [x] 清理：删除已过时的「每日散步委托」文案与 `dailyVisits` 聚合字段，`TravelJournal`
+      改为显示今日委托进度；移除无人引用的类型再导出；移除 `release/` 中 5.0 旧产物与
+      构建缓存，只保留 6.0 安装包、便携包与哈希。
 - [ ] 环境问题：`out/DeskPet-win32-x64`（5.0 产物）目录被系统拒绝重命名与递归删除，
       本次产物临时输出到 `node_modules/.cache/build-out`；需在资源管理器中手动删除该旧目录，
       之后 `npm run package` 才会回到默认 `out/` 布局。

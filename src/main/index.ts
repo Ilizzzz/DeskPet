@@ -9,10 +9,8 @@ import {
   Notification,
   powerMonitor,
   screen,
-  shell,
   Tray,
 } from 'electron';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -20,7 +18,6 @@ import { readPosition, restorePosition, shiftForWindowResize } from './window-po
 import { TRAY_ICON } from './tray-icon';
 import { isInsidePet } from './pet-hit-test';
 import { logInputFailure } from './diagnostics';
-import { currentInstallInfo, scheduleRemoval } from './uninstall';
 import { notifyFocusComplete, notifySedentaryDue } from './notifications';
 import { InputMonitor } from '../services/input-monitor/input-monitor';
 import { StatisticsStore } from '../services/statistics/statistics-store';
@@ -30,7 +27,10 @@ import {
   writeInputPreferences,
 } from '../services/input-monitor/input-preferences';
 import { PET_WINDOW_SIZE } from '../shared/constants/pet';
+import { registerAppIpc } from './ipc/app';
 import { registerFeatureIpc } from './ipc/features';
+import { registerOnlineIpc } from './ipc/online';
+import { registerReportingIpc } from './ipc/reporting';
 import {
   createPetDragSession,
   selectPetSnapEdge,
@@ -639,6 +639,40 @@ function registerStatisticsIpc(): void {
     )
       throw new Error('无效的便签请求');
   };
+  registerAppIpc({
+    verify,
+    dashboard: () => statisticsWindow,
+    clearLocalData: clearLocalDataForUninstall,
+    requestQuit: () => {
+      quitting = true;
+      // 给 Update.exe 一点时间启动；应用退出后它才能删除程序目录。
+      setTimeout(() => app.quit(), 400);
+    },
+  });
+  registerReportingIpc({
+    store: () => statisticsStore!,
+    verify,
+    flush: flushStatistics,
+    dashboard: () => statisticsWindow,
+  });
+  registerOnlineIpc({
+    verify,
+    snapshotTo: (target) => {
+      if (!statisticsStore) throw new Error('统计数据库不可用');
+      statisticsStore.snapshotInto(target);
+    },
+    replaceDatabase: (file) => {
+      // 导入会整份替换本地存档：先落盘待写数据，并保留 pre-cloud 备份以便找回。
+      persistPending();
+      statisticsStore?.close();
+      const target = path.join(app.getPath('userData'), 'statistics.sqlite');
+      if (fs.existsSync(target))
+        fs.copyFileSync(target, `${target}.pre-cloud-${Date.now()}.sqlite`);
+      for (const suffix of ['-wal', '-shm']) fs.rmSync(`${target}${suffix}`, { force: true });
+      fs.copyFileSync(file, target);
+      statisticsStore = new StatisticsStore(target);
+    },
+  });
   ipcMain.handle('dashboard:open', (event, ...args: unknown[]) => {
     if (
       args.length !== 0 ||
@@ -669,64 +703,6 @@ function registerStatisticsIpc(): void {
   ipcMain.handle('pet:menu', (event, ...args: unknown[]) => {
     verifyPet(event, args);
     if (petWindow) Menu.buildFromTemplate(petMenuItems()).popup({ window: petWindow });
-  });
-  ipcMain.handle('app:install-info', (event, ...args: unknown[]) => {
-    verify(event, args);
-    return currentInstallInfo();
-  });
-  ipcMain.handle('app:open-folder', async (event, ...args: unknown[]) => {
-    if (args.length !== 1 || (args[0] !== 'install' && args[0] !== 'userData'))
-      throw new Error('无效的目录请求');
-    verify(event, []);
-    const info = currentInstallInfo();
-    const target = args[0] === 'install' ? info.installPath : info.userDataPath;
-    const error = await shell.openPath(target);
-    if (error) throw new Error(`无法打开目录：${error}`);
-  });
-  ipcMain.handle('app:uninstall', (event, ...args: unknown[]) => {
-    if (args.length !== 1 || typeof args[0] !== 'boolean') throw new Error('无效的卸载请求');
-    verify(event, []);
-    const clearData = args[0];
-    const info = currentInstallInfo();
-    if (info.kind === 'development') return 'development';
-    if (info.kind === 'portable' || !info.updateExePath) return 'portable';
-    const choice = dialog.showMessageBoxSync(statisticsWindow!, {
-      type: 'warning',
-      title: '卸载 DeskPet',
-      message: '确定卸载 DeskPet？',
-      detail: clearData
-        ? '程序会被卸载，键鼠统计、成长、装扮、便签和设置都会被清除，且无法恢复。'
-        : '程序会被卸载，但本地数据（等级、装扮、便签、设置等）会保留，重新安装后可继续使用。',
-      buttons: ['取消', clearData ? '卸载并清除数据' : '卸载'],
-      defaultId: 0,
-      cancelId: 0,
-      noLink: true,
-    });
-    if (choice !== 1) return 'cancelled';
-    if (clearData) clearLocalDataForUninstall();
-    try {
-      // Squirrel 安装版在其安装根目录提供 Update.exe，卸载由它负责删除程序和快捷方式。
-      const child = spawn(info.updateExePath, ['--uninstall'], {
-        detached: true,
-        stdio: 'ignore',
-        cwd: info.installPath,
-      });
-      child.unref();
-    } catch (error) {
-      console.error('无法启动卸载程序。', error);
-      dialog.showErrorBox(
-        '卸载失败',
-        '无法启动 Squirrel 卸载程序，请在 Windows“设置 → 应用 → 已安装的应用”中卸载 DeskPet。',
-      );
-      return 'failed';
-    }
-    // Update.exe 一般只删除 app-* 与快捷方式，这里彻底清掉安装目录；
-    // 选择“卸载并清除数据”时同时删除用户数据目录。
-    scheduleRemoval(clearData ? [info.installPath, info.userDataPath] : [info.installPath]);
-    quitting = true;
-    // 给 Update.exe 一点时间启动；应用退出后它才能删除程序目录。
-    setTimeout(() => app.quit(), 400);
-    return 'started';
   });
   ipcMain.handle('notes:list', (event, ...args: unknown[]) => {
     verify(event, args);
@@ -872,6 +848,35 @@ function registerStatisticsIpc(): void {
     if (args.length !== 1) throw new Error('无效的拜访请求');
     return statisticsStore!.community.visit(args[0]);
   });
+  ipcMain.handle('community:act', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 2) throw new Error('无效的社区动作请求');
+    return statisticsStore!.community.act(args[0], args[1]);
+  });
+  ipcMain.handle('community:gift', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的礼物请求');
+    return statisticsStore!.community.claimGift(args[0]);
+  });
+  ipcMain.handle('community:buy', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的购买请求');
+    return statisticsStore!.community.buy(args[0]);
+  });
+  ipcMain.handle('community:meet', (event, ...args: unknown[]) => {
+    verify(event, args);
+    return statisticsStore!.community.meet();
+  });
+  ipcMain.handle('community:story', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的章节请求');
+    return statisticsStore!.community.claimStory(args[0]);
+  });
+  ipcMain.handle('community:arrange', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 2) throw new Error('无效的布置请求');
+    return statisticsStore!.community.arrangeHome(args[0], args[1]);
+  });
   ipcMain.handle('community:claim', (event, ...args: unknown[]) => {
     verify(event, []);
     if (args.length !== 1) throw new Error('无效的奖励请求');
@@ -929,11 +934,6 @@ function registerStatisticsIpc(): void {
   ipcMain.handle('sedentary:reset', (event, ...args: unknown[]) => {
     verify(event, args);
     return statisticsStore!.sedentary.reset();
-  });
-  ipcMain.handle('summary:get', (event, ...args: unknown[]) => {
-    verify(event, args);
-    flushStatistics();
-    return statisticsStore!.summary.get();
   });
   ipcMain.handle('settings:get', (event, ...args: unknown[]) => {
     verifyPetRead(event, args);
@@ -1007,48 +1007,6 @@ function registerStatisticsIpc(): void {
     fs.rmSync(positionPath(), { force: true });
     for (const window of noteWindows.values()) window.close();
     updateTray();
-    return true;
-  });
-  ipcMain.handle('statistics:get', (event, ...args: unknown[]) => {
-    verify(event, args);
-    flushStatistics();
-    return statisticsStore!.snapshot();
-  });
-  ipcMain.handle('statistics:clear', (event, ...args: unknown[]) => {
-    verify(event, args);
-    const choice = dialog.showMessageBoxSync(statisticsWindow!, {
-      type: 'warning',
-      message: '清除全部键鼠统计？',
-      detail: '此操作无法撤销；成长、装扮掉落进度和背包不会被清除。',
-      buttons: ['取消', '清除'],
-      defaultId: 0,
-      cancelId: 0,
-    });
-    if (choice !== 1) return false;
-    flushStatistics();
-    statisticsStore!.clear();
-    return true;
-  });
-  ipcMain.handle('statistics:export', (event, ...args: unknown[]) => {
-    verify(event, args);
-    flushStatistics();
-    const file = dialog.showSaveDialogSync(statisticsWindow!, {
-      title: '导出统计数据',
-      defaultPath: 'deskpet-statistics.csv',
-      filters: [{ name: 'CSV', extensions: ['csv'] }],
-    });
-    if (!file) return false;
-    const rows = statisticsStore!
-      .all()
-      .map(
-        (row) =>
-          `${row.date},${row.keyboardCount},${row.mouseCount},${row.activeSeconds.toFixed(1)}`,
-      );
-    fs.writeFileSync(
-      file,
-      '\ufeffdate,keyboard_count,mouse_count,active_seconds\r\n' + rows.join('\r\n') + '\r\n',
-      'utf8',
-    );
     return true;
   });
 }

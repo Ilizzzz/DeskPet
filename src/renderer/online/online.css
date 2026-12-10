@@ -1,0 +1,104 @@
+.online-hint {
+  margin: 8px 0 0;
+  max-width: 520px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.online-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  max-width: 320px;
+}
+
+.online-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.online-form label > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.online-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.online-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.online-account > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.online-account strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.online-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--coral-soft);
+  color: var(--coral-dark);
+  font-weight: 500;
+}
+
+.online-handle {
+  font-size: 12px;
+  color: var(--subtle);
+}
+
+.online-friends {
+  margin-top: 16px;
+}
+
+.online-friends h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.online-friends ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.online-friends li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.online-status {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--ink);
+}

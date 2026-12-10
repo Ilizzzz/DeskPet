@@ -17,6 +17,7 @@ import type { WaterSettings, WaterSnapshot } from './water';
 import type { AppInstallInfo, UninstallStatus } from './app-install';
 import type { PetActivityEvent, GachaOutcome } from './economy';
 import type { AdventureClaim, AdventureSnapshot } from './adventure';
+import type { CloudArchivePack } from './online';
 
 /** 渲染进程可用的最小化平台能力集合，全部经 Preload 的 contextBridge 暴露。 */
 export interface DesktopApi {
@@ -60,6 +61,18 @@ export interface DesktopApi {
   getCommunity(): Promise<CommunitySnapshot>;
   moveCommunity(x: number, y: number): Promise<CommunitySnapshot>;
   visitCommunity(placeId: string): Promise<CommunityResult>;
+  /** 地点的专属动作：扣费、发奖、记忆与委托进度都由主进程校验后写入。 */
+  actCommunity(placeId: string, actionId: string): Promise<CommunityResult>;
+  /** 老朋友礼物：与居民熟悉 7 天后领取一次。 */
+  claimCommunityGift(placeId: string): Promise<CommunityResult>;
+  /** 集市每日货架：每天每件限购一次，扣星星币并写入生活材料。 */
+  buyCommunityGood(entryId: string): Promise<CommunityResult>;
+  /** 街头偶遇：走近当天出现的居民并打招呼。 */
+  meetCommunity(): Promise<CommunityResult>;
+  /** 三幕主线：按解锁顺序领取每幕奖励。 */
+  claimCommunityStory(chapter: number): Promise<CommunityResult>;
+  /** 小屋布置：三个位置各选一件家具。 */
+  arrangeCommunityHome(slot: number, art: string): Promise<CommunitySnapshot>;
   claimCommunity(kind: 'daily' | 'pioneer' | 'traveler'): Promise<CommunityResult>;
   decorateCommunity(theme: HomeTheme): Promise<CommunitySnapshot>;
   getAdventure(): Promise<AdventureSnapshot>;
@@ -105,4 +118,8 @@ export interface DesktopApi {
   openAppFolder(target: 'install' | 'userData'): Promise<void>;
   /** 仅安装版可用；主进程负责确认对话框和调用 Squirrel Update.exe。 */
   uninstallApp(clearData: boolean): Promise<UninstallStatus>;
+  /** 云存档：导出整份本地存档，供渲染进程上传；主进程不接触网络与账号。 */
+  exportArchive(): Promise<CloudArchivePack>;
+  /** 云存档：用下载的存档整份替换本地数据库，会保留 pre-cloud 备份。 */
+  importArchive(archive: string): Promise<boolean>;
 }

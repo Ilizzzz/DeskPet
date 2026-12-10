@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { StatisticsStore } from '../../services/statistics/statistics-store';
+import { SCHEMA_VERSION, StatisticsStore } from '../../services/statistics/statistics-store';
 import { CROPS, FISH } from '../../data/catalogs/life';
 
 const stores: StatisticsStore[] = [];
@@ -156,7 +156,9 @@ describe('garden and life', () => {
       expect(store.life.snapshot(start).plots[1].crop).toBe('pumpkin');
       expect(store.life.snapshot(start).fishing).not.toBeNull();
       expect(store.habits.snapshot().habits[0].title).toBe('喝水');
-      const backup = new DatabaseSync(join(dir, 'statistics.pre-v21.sqlite'), { readOnly: true });
+      const backup = new DatabaseSync(join(dir, `statistics.pre-v${SCHEMA_VERSION}.sqlite`), {
+        readOnly: true,
+      });
       expect(backup.prepare('PRAGMA user_version').get()).toEqual({ user_version: 20 });
       backup.close();
     } finally {

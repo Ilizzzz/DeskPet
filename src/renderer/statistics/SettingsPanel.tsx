@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { UI_ICONS } from '../../data/catalogs/appearance';
 import type { AppInstallInfo } from '../../shared/types/app-install';
 import type { AppPreferenceChange, AppSettingsSnapshot } from '../../shared/types/settings';
+import { OnlinePanel } from '../online/OnlinePanel';
 import { CatalogIcon } from './CatalogIcon';
 
 const INSTALL_KIND_LABELS: Record<AppInstallInfo['kind'], string> = {
@@ -290,6 +291,8 @@ export function SettingsPanel({
           </button>
         </div>
       </section>
+
+      <OnlinePanel onDataChanged={onDataChanged} />
 
       <section className="content-card settings-section" aria-label="安装与卸载">
         <div className="section-heading">

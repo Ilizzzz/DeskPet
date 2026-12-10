@@ -3,14 +3,19 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { StatisticsStore } from '../../services/statistics/statistics-store';
+import { SCHEMA_VERSION, StatisticsStore } from '../../services/statistics/statistics-store';
 import {
   COMMUNITY_PLACES,
+  dailyQuests,
   findTownPath,
   isWalkable,
+  memoryNote,
   placeDoor,
+  resolveDialogue,
+  streetResident,
   TOWN_SPAWN,
 } from '../../data/catalogs/community';
+import { localDate } from '../../shared/types/statistics';
 
 const stores: StatisticsStore[] = [];
 afterEach(() => {
@@ -26,6 +31,19 @@ function visit(store: StatisticsStore, index: number, date = new Date(2026, 11, 
   const door = placeDoor(place);
   store.community.move(door.x, door.y);
   return store.community.visit(place.id, date);
+}
+/** 完成当日三条委托，用来验证领奖条件；跨区域时先切地图再走到门口。 */
+function runQuests(store: StatisticsStore, date: Date) {
+  const quests = dailyQuests(localDate(date));
+  for (const quest of quests) {
+    const place = COMMUNITY_PLACES.find((p) => p.id === quest.placeId)!;
+    if (store.community.getSnapshot(date).region !== place.region)
+      store.community.travel(place.region);
+    const door = placeDoor(place);
+    store.community.move(door.x, door.y);
+    store.community.act(place.id, quest.actionId, date);
+  }
+  return quests;
 }
 
 describe('community exploration', () => {
@@ -74,7 +92,7 @@ describe('community exploration', () => {
       store = undefined;
       const db = new DatabaseSync(file);
       db.exec(
-        'DROP TABLE garden_plots; DROP TABLE life_materials; DROP TABLE life_harvests; DROP TABLE fishing_runs; DROP TABLE fish_collection; DROP TABLE life_quest_claims; DROP TABLE habits; DROP TABLE habit_days; DROP TABLE community_souvenirs; ALTER TABLE community_state DROP COLUMN region; PRAGMA user_version=19;',
+        'DROP TABLE garden_plots; DROP TABLE life_materials; DROP TABLE life_harvests; DROP TABLE fishing_runs; DROP TABLE fish_collection; DROP TABLE life_quest_claims; DROP TABLE habits; DROP TABLE habit_days; DROP TABLE community_souvenirs; DROP TABLE community_memory; DROP TABLE community_actions; ALTER TABLE community_state DROP COLUMN region; PRAGMA user_version=19;',
       );
       db.close();
       store = new StatisticsStore(file);
@@ -140,26 +158,36 @@ describe('community exploration', () => {
       visits: expect.arrayContaining([{ placeId: 'home', days: 2, visitedToday: true }]),
     });
   });
-  it('settles daily and collection rewards exactly once and gates home themes', () => {
+  it('gates daily rewards on errands and settles them exactly once', () => {
     const store = create();
     const date = new Date(2026, 11, 1);
     for (let i = 0; i < 3; i++) visit(store, i, date);
     expect(store.community.decorate('peach').homeTheme).toBe('peach');
-    expect(store.community.claim('daily', date).snapshot.balance).toBe(105);
+    expect(store.community.getSnapshot(date).questsDone).toBe(0);
+    expect(() => store.community.claim('daily', date)).toThrow('委托');
+    runQuests(store, date);
+    expect(store.community.getSnapshot(date).questsDone).toBe(3);
+    const before = store.community.getSnapshot(date).balance;
+    expect(store.community.claim('daily', date).snapshot.balance).toBe(before + 90);
     expect(() => store.community.claim('daily', date)).toThrow();
     expect(() => store.community.claim('pioneer', date)).toThrow();
     for (let i = 3; i < 6; i++) visit(store, i, date);
     expect(store.community.decorate('night').homeTheme).toBe('night');
-    expect(store.community.claim('pioneer', date).snapshot.balance).toBe(270);
+    // 只看本次领奖的增量，避免把首访奖励写进断言。
+    const beforePioneer = store.community.getSnapshot(date).balance;
+    expect(store.community.claim('pioneer', date).snapshot.balance).toBe(beforePioneer + 120);
     expect(() => store.community.claim('pioneer', date)).toThrow();
     const tomorrow = new Date(2026, 11, 2);
     expect(store.community.getSnapshot(tomorrow)).toMatchObject({
       dailyVisits: 0,
       dailyClaimed: false,
+      questsDone: 0,
       pioneerClaimed: true,
     });
-    for (let i = 0; i < 3; i++) visit(store, i, tomorrow);
-    expect(store.community.claim('daily', tomorrow).snapshot.balance).toBe(330);
+    runQuests(store, tomorrow);
+    expect(store.community.getSnapshot(tomorrow).questsDone).toBe(3);
+    const beforeTomorrow = store.community.getSnapshot(tomorrow).balance;
+    expect(store.community.claim('daily', tomorrow).snapshot.balance).toBe(beforeTomorrow + 90);
   });
   it('clears community and adventure on full reset but retains them on statistics clear', () => {
     const store = create();
@@ -190,7 +218,7 @@ describe('community exploration', () => {
       store = undefined;
       const db = new DatabaseSync(file);
       db.exec(
-        'DROP TABLE garden_plots; DROP TABLE life_materials; DROP TABLE life_harvests; DROP TABLE fishing_runs; DROP TABLE fish_collection; DROP TABLE life_quest_claims; DROP TABLE habits; DROP TABLE habit_days; DROP TABLE community_souvenirs; DROP TABLE community_state; DROP TABLE community_visits; DROP TABLE community_rewards; PRAGMA user_version = 18;',
+        'DROP TABLE garden_plots; DROP TABLE life_materials; DROP TABLE life_harvests; DROP TABLE fishing_runs; DROP TABLE fish_collection; DROP TABLE life_quest_claims; DROP TABLE habits; DROP TABLE habit_days; DROP TABLE community_souvenirs; DROP TABLE community_memory; DROP TABLE community_actions; DROP TABLE community_state; DROP TABLE community_visits; DROP TABLE community_rewards; PRAGMA user_version = 18;',
       );
       db.close();
       store = new StatisticsStore(file);
@@ -202,7 +230,7 @@ describe('community exploration', () => {
         position: placeDoor(COMMUNITY_PLACES[0]),
         balance: 15,
       });
-      const backup = new DatabaseSync(join(directory, 'statistics.pre-v21.sqlite'), {
+      const backup = new DatabaseSync(join(directory, `statistics.pre-v${SCHEMA_VERSION}.sqlite`), {
         readOnly: true,
       });
       try {
@@ -234,5 +262,177 @@ describe('community exploration', () => {
       store.close();
       rmSync(directory, { recursive: true, force: true });
     }
+  });
+  it('records what the player did and pays each action once per day', () => {
+    const store = create();
+    const date = new Date(2026, 11, 1);
+    const door = placeDoor(COMMUNITY_PLACES[0]);
+    store.community.move(door.x, door.y);
+    const first = store.community.act('home', 'rest', date);
+    expect(first.message).toContain('+8');
+    expect(first.snapshot.balance).toBe(8);
+    expect(first.snapshot.memories).toEqual([
+      { placeId: 'home', actionId: 'rest', date: '2026-12-01', count: 1 },
+    ]);
+    const second = store.community.act('home', 'rest', date);
+    expect(second.snapshot.balance).toBe(8);
+    expect(second.snapshot.memories[0].count).toBe(2);
+    // 换一天重新计一次奖励，记忆更新为最近一次动作。
+    const nextDay = new Date(2026, 11, 2);
+    expect(store.community.act('home', 'rest', nextDay).snapshot.balance).toBe(16);
+    const tidy = store.community.act('home', 'tidy', nextDay);
+    expect(tidy.snapshot.balance).toBe(16);
+    expect(tidy.snapshot.memories[0].actionId).toBe('tidy');
+    expect(() => store.community.act('home', 'unknown', date)).toThrow('动作');
+    expect(() => store.community.act('cafe', 'order', date)).toThrow('门口');
+    expect(() => store.community.act('home', 1, date)).toThrow('无效');
+  });
+  it('keeps daily errands deterministic per date and varies across days', () => {
+    const first = dailyQuests('2026-12-01');
+    expect(dailyQuests('2026-12-01').map((q) => q.id)).toEqual(first.map((q) => q.id));
+    expect(new Set(first.map((q) => q.placeId)).size).toBe(3);
+    const days = new Set(
+      Array.from({ length: 7 }, (_, i) =>
+        dailyQuests(`2026-12-0${i + 1}`)
+          .map((q) => q.id)
+          .join('|'),
+      ),
+    );
+    expect(days.size).toBeGreaterThan(3);
+    for (const quest of first) {
+      const place = COMMUNITY_PLACES.find((p) => p.id === quest.placeId)!;
+      expect(place.actions.some((action) => action.id === quest.actionId)).toBe(true);
+    }
+  });
+  it('pays familiar places more and hands out the old-friend gift once', () => {
+    const store = create();
+    const cafe = COMMUNITY_PLACES.find((place) => place.id === 'cafe')!;
+    for (let day = 1; day <= 3; day++) visit(store, 1, new Date(2026, 11, day));
+    const door = placeDoor(cafe);
+    store.community.move(door.x, door.y);
+    expect(store.community.act('cafe', 'order', new Date(2026, 11, 3)).message).toContain('+12');
+    expect(() => store.community.claimGift('cafe', new Date(2026, 11, 3))).toThrow('七天');
+    for (let day = 4; day <= 7; day++) visit(store, 1, new Date(2026, 11, day));
+    const gift = store.community.claimGift('cafe', new Date(2026, 11, 7));
+    expect(gift.message).toContain('巧克比');
+    expect(gift.snapshot.giftsClaimed).toContain('cafe');
+    expect(store.appearance.get().inventory).toEqual(
+      expect.arrayContaining([{ itemId: 'chocobi', quantity: 1 }]),
+    );
+    expect(() => store.community.claimGift('cafe', new Date(2026, 11, 7))).toThrow();
+    expect(() => store.community.claimGift('nowhere')).toThrow('地点');
+  });
+  it('sells each daily good once for coins and materials', () => {
+    const store = create();
+    const date = new Date(2026, 11, 1);
+    // 六处首访共 90 星星币，足够买下最贵的一件货。
+    for (let i = 0; i < 6; i++) visit(store, i, date);
+    const market = COMMUNITY_PLACES.find((place) => place.id === 'market')!;
+    store.community.travel('harbor');
+    store.community.move(placeDoor(market).x, placeDoor(market).y);
+    const good = store.community.getSnapshot(date).shop[0];
+    const before = store.community.getSnapshot(date).balance;
+    const result = store.community.buy(good.materialId, date);
+    expect(result.snapshot.balance).toBe(before - good.cost);
+    expect(
+      result.snapshot.shop.find((item) => item.materialId === good.materialId)?.purchased,
+    ).toBe(true);
+    expect(store.life.snapshot(date).materials[good.materialId]).toBe(1);
+    expect(() => store.community.buy(good.materialId, date)).toThrow('买过');
+    expect(() => store.community.buy('unknown', date)).toThrow('货架');
+  });
+  it('refuses purchases away from the market stall', () => {
+    const store = create();
+    const date = new Date(2026, 11, 1);
+    const good = store.community.getSnapshot(date).shop[0];
+    expect(() => store.community.buy(good.materialId, date)).toThrow('海港');
+  });
+  it('keeps every street corner walkable and empties the streets at night', () => {
+    for (const region of ['town', 'forest', 'harbor'] as const)
+      for (const hour of [6, 8, 10, 12, 14, 16, 18, 20, 21]) {
+        const street = streetResident(region, hour);
+        if (!street) continue;
+        expect(isWalkable({ x: street.x, y: street.y }, region)).toBe(true);
+        expect(streetResident(region, hour)).toEqual(street);
+      }
+    expect(streetResident('town', 23)).toBeNull();
+    expect(streetResident('forest', 3)).toBeNull();
+  });
+  it('lights up the forest fog around the player and keeps it after moving', () => {
+    const store = create();
+    const when = new Date(2026, 11, 1, 10);
+    store.community.travel('forest');
+    const explored = store.community.getSnapshot(when).explored;
+    expect(explored).toHaveLength(9);
+    expect(explored).toContain('12,13');
+    store.community.move(3, 5);
+    const after = store.community.getSnapshot(when).explored;
+    expect(after.length).toBeGreaterThan(9);
+    expect(after).toContain('4,5');
+    store.community.travel('town');
+    expect(store.community.getSnapshot(when).explored).not.toContain('4,5');
+  });
+  it('greets the resident on the street once per day', () => {
+    const store = create();
+    const when = new Date(2026, 11, 1, 10);
+    const street = streetResident('town', 10)!;
+    store.community.move(street.x, street.y);
+    expect(store.community.meet(when).snapshot.balance).toBe(5);
+    expect(store.community.getSnapshot(when).metToday).toBe(true);
+    expect(store.community.meet(when).snapshot.balance).toBe(5);
+    store.community.move(12, 13);
+    expect(() => store.community.meet(when)).toThrow('走近');
+    expect(() => store.community.meet(new Date(2026, 11, 1, 23))).toThrow('街上没有人');
+  });
+  it('unlocks the three-act story in order and pays each act once', () => {
+    const store = create();
+    const when = new Date(2026, 11, 1, 10);
+    expect(store.community.getSnapshot(when).story.map((chapter) => chapter.unlocked)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(() => store.community.claimStory(2, when)).toThrow('上一幕');
+    expect(() => store.community.claimStory(9, when)).toThrow('章节');
+    for (let i = 0; i < 3; i++) visit(store, i, when);
+    expect(store.community.getSnapshot(when).story[0].progress).toBe(3);
+    expect(store.community.claimStory(1, when).message).toContain('第一幕');
+    expect(() => store.community.claimStory(1, when)).toThrow('领过');
+    expect(store.community.getSnapshot(when).story[1].unlocked).toBe(true);
+    expect(store.community.getSnapshot(when).story[2].unlocked).toBe(false);
+    expect(() => store.community.claimStory(3, when)).toThrow('上一幕');
+    // 第二幕需要三张远行纪念卡，先补齐再领。
+    for (const place of COMMUNITY_PLACES.filter((entry) => entry.region !== 'town').slice(0, 3)) {
+      store.community.travel(place.region);
+      store.community.move(placeDoor(place).x, placeDoor(place).y);
+      store.community.visit(place.id, when);
+      store.community.collect(place.id, when);
+    }
+    expect(store.community.getSnapshot(when).story[1].progress).toBe(3);
+    expect(store.community.claimStory(2, when).message).toContain('第二幕');
+    expect(store.community.getSnapshot(when).story[2].unlocked).toBe(true);
+  });
+  it('arranges the three home slots and rejects unknown furniture', () => {
+    const store = create();
+    expect(store.community.getSnapshot().home).toEqual([]);
+    expect(store.community.arrangeHome(0, 'lamp').home).toEqual([{ slot: 0, art: 'lamp' }]);
+    expect(store.community.arrangeHome(2, 'rug').home).toHaveLength(2);
+    expect(store.community.arrangeHome(0, 'shelf').home).toContainEqual({ slot: 0, art: 'shelf' });
+    expect(() => store.community.arrangeHome(3, 'lamp')).toThrow('位置');
+    expect(() => store.community.arrangeHome(0.5, 'lamp')).toThrow('位置');
+    expect(() => store.community.arrangeHome(0, 'castle')).toThrow('家具');
+    store.resetUserData();
+    expect(store.community.getSnapshot().home).toEqual([]);
+  });
+  it('switches dialogue by familiarity and night, and cites the last action', () => {
+    const cafe = COMMUNITY_PLACES.find((place) => place.id === 'cafe')!;
+    expect(resolveDialogue(cafe, 0, false)).not.toEqual(resolveDialogue(cafe, 4, false));
+    expect(resolveDialogue(cafe, 4, false)).not.toEqual(resolveDialogue(cafe, 8, false));
+    expect(resolveDialogue(cafe, 0, true)).not.toEqual(resolveDialogue(cafe, 0, false));
+    expect(
+      memoryNote(cafe, { placeId: 'cafe', actionId: 'order', date: '2026-12-01', count: 2 }),
+    ).toContain('点了那杯');
+    expect(memoryNote(cafe)).toBeNull();
+    expect(memoryNote(cafe, { placeId: 'cafe', actionId: 'gone', date: 'x', count: 1 })).toBeNull();
   });
 });

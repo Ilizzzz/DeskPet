@@ -39,7 +39,7 @@ import {
 } from '../../shared/types/statistics';
 
 /** 当前数据库结构版本；升级时必须追加迁移而不重建用户数据库。 */
-const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 26;
 
 export class StatisticsStore {
   private readonly db: DatabaseSync;
@@ -155,6 +155,38 @@ export class StatisticsStore {
         `BEGIN; ALTER TABLE community_state ADD COLUMN region TEXT NOT NULL DEFAULT 'town'; CREATE TABLE community_souvenirs (place_id TEXT PRIMARY KEY, obtained_at INTEGER NOT NULL); PRAGMA user_version = 20; COMMIT;`,
       );
     if (version < 21) this.db.exec(`BEGIN; ${LIFE_SCHEMA} PRAGMA user_version = 21; COMMIT;`);
+    if (version < 22)
+      this.db.exec(
+        `BEGIN;
+        CREATE TABLE IF NOT EXISTS community_memory (place_id TEXT PRIMARY KEY, action_id TEXT NOT NULL, date TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS community_actions (place_id TEXT NOT NULL, action_id TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY(place_id, action_id, date));
+        PRAGMA user_version = 22; COMMIT;`,
+      );
+    if (version < 23)
+      this.db.exec(
+        `BEGIN;
+        CREATE TABLE IF NOT EXISTS community_purchases (date TEXT NOT NULL, entry_id TEXT NOT NULL, cost INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(date, entry_id));
+        PRAGMA user_version = 23; COMMIT;`,
+      );
+    if (version < 24)
+      this.db.exec(
+        `BEGIN;
+        CREATE TABLE IF NOT EXISTS community_fog (region TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, PRIMARY KEY(region, x, y));
+        CREATE TABLE IF NOT EXISTS community_meetings (date TEXT NOT NULL, place_id TEXT NOT NULL, PRIMARY KEY(date, place_id));
+        PRAGMA user_version = 24; COMMIT;`,
+      );
+    if (version < 25)
+      this.db.exec(
+        `BEGIN;
+        CREATE TABLE IF NOT EXISTS community_story (chapter INTEGER PRIMARY KEY, claimed_at INTEGER NOT NULL);
+        PRAGMA user_version = 25; COMMIT;`,
+      );
+    if (version < 26)
+      this.db.exec(
+        `BEGIN;
+        CREATE TABLE IF NOT EXISTS community_home_items (slot INTEGER PRIMARY KEY CHECK(slot BETWEEN 0 AND 2), art TEXT NOT NULL);
+        PRAGMA user_version = 26; COMMIT;`,
+      );
     this.initializeProgression();
   }
 
@@ -538,6 +570,13 @@ export class StatisticsStore {
         DELETE FROM community_visits;
         DELETE FROM community_rewards;
         DELETE FROM community_souvenirs;
+        DELETE FROM community_memory;
+        DELETE FROM community_actions;
+        DELETE FROM community_purchases;
+        DELETE FROM community_fog;
+        DELETE FROM community_meetings;
+        DELETE FROM community_story;
+        DELETE FROM community_home_items;
         UPDATE community_state SET x = 12, y = 13, region = 'town', home_theme = 'mint' WHERE id = 1;
         DELETE FROM adventure_runs;
         DELETE FROM adventure_treasures;
@@ -568,6 +607,10 @@ export class StatisticsStore {
       throw error;
     }
     this.initializeProgression();
+  }
+  /** 导出一致性快照到指定路径，供云存档上传使用；目标文件必须不存在。 */
+  snapshotInto(target: string): void {
+    this.db.exec(`VACUUM INTO '${target.replaceAll("'", "''")}'`);
   }
   close(): void {
     this.db.close();

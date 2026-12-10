@@ -41,6 +41,12 @@ const desktopApi: DesktopApi = {
   getCommunity: () => ipcRenderer.invoke('community:get'),
   moveCommunity: (x, y) => ipcRenderer.invoke('community:move', x, y),
   visitCommunity: (id) => ipcRenderer.invoke('community:visit', id),
+  actCommunity: (placeId, actionId) => ipcRenderer.invoke('community:act', placeId, actionId),
+  claimCommunityGift: (placeId) => ipcRenderer.invoke('community:gift', placeId),
+  buyCommunityGood: (entryId) => ipcRenderer.invoke('community:buy', entryId),
+  meetCommunity: () => ipcRenderer.invoke('community:meet'),
+  claimCommunityStory: (chapter) => ipcRenderer.invoke('community:story', chapter),
+  arrangeCommunityHome: (slot, art) => ipcRenderer.invoke('community:arrange', slot, art),
   claimCommunity: (kind) => ipcRenderer.invoke('community:claim', kind),
   decorateCommunity: (theme) => ipcRenderer.invoke('community:decorate', theme),
   getAdventure: () => ipcRenderer.invoke('adventure:get'),
@@ -90,5 +96,7 @@ const desktopApi: DesktopApi = {
   getAppInstallInfo: () => ipcRenderer.invoke('app:install-info'),
   openAppFolder: (target) => ipcRenderer.invoke('app:open-folder', target),
   uninstallApp: (clearData) => ipcRenderer.invoke('app:uninstall', clearData),
+  exportArchive: () => ipcRenderer.invoke('online:export-archive'),
+  importArchive: (archive) => ipcRenderer.invoke('online:import-archive', archive),
 };
 contextBridge.exposeInMainWorld('desktopApi', desktopApi);

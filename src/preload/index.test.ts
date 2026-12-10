@@ -16,6 +16,12 @@ describe('preload bridge', () => {
     const api = exposeInMainWorld.mock.calls[0][1];
     expect(Object.keys(api).sort()).toEqual(
       [
+        'actCommunity',
+        'arrangeCommunityHome',
+        'buyCommunityGood',
+        'claimCommunityGift',
+        'claimCommunityStory',
+        'meetCommunity',
         'getLife',
         'plantCrop',
         'waterCrop',
@@ -50,6 +56,7 @@ describe('preload bridge', () => {
         'drawGacha',
         'drinkWater',
         'endPetDrag',
+        'exportArchive',
         'exportStatistics',
         'getAdventure',
         'getAppInstallInfo',
@@ -65,6 +72,7 @@ describe('preload bridge', () => {
         'getSedentary',
         'getStatistics',
         'getWater',
+        'importArchive',
         'listAchievements',
         'listAnniversaries',
         'listCountdowns',

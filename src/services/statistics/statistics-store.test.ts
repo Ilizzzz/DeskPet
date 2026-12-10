@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { StatisticsStore } from './statistics-store';
+import { SCHEMA_VERSION, StatisticsStore } from './statistics-store';
 import { InputCounter } from '../input-monitor/input-counter';
 
 describe('statistics persistence', () => {
@@ -213,8 +213,8 @@ describe('statistics persistence', () => {
       ).toEqual([{ itemId: 'beret_artist', quantity: 1 }]);
       store.close();
 
-      // 迁移前快照文件名随架构版本变化，当前架构为 21。
-      const backupFile = `${file.slice(0, -'.sqlite'.length)}.pre-v21.sqlite`;
+      // 迁移前快照文件名跟随架构版本，避免每次升级都要改测试。
+      const backupFile = `${file.slice(0, -'.sqlite'.length)}.pre-v${SCHEMA_VERSION}.sqlite`;
       const backup = new DatabaseSync(backupFile, { readOnly: true });
       expect(backup.prepare('PRAGMA user_version').get()).toEqual({ user_version: 15 });
       expect(

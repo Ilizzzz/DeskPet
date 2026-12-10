@@ -1,16 +1,49 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   downloadArchive,
-  listFriends,
   login,
   logout,
   readSession,
   register,
   uploadArchive,
   USERNAME_PATTERN,
-  type CloudProfile,
+  type CloudProfilePayload,
 } from './cloud-client';
+import { FriendSection } from './FriendSection';
 import './online.css';
+
+/** 汇总本地进度作为好友可见的展示投影；任一接口失败时降级为最小信息。 */
+async function collectProfile(nickname: string): Promise<CloudProfilePayload> {
+  try {
+    const [appearance, summary, community, achievements] = await Promise.all([
+      window.desktopApi.getAppearance(),
+      window.desktopApi.getDailySummary(),
+      window.desktopApi.getCommunity(),
+      window.desktopApi.listAchievements(),
+    ]);
+    return {
+      nickname,
+      level: summary.level,
+      partner: appearance.character,
+      appearance: {
+        scene: appearance.scene,
+        equipped: appearance.equipped,
+        discovered: appearance.discoveredItemIds.length,
+      },
+      town: {
+        region: community.region,
+        souvenirs: community.souvenirs.length,
+        homeTheme: community.homeTheme,
+      },
+      achievements: {
+        unlocked: achievements.filter((item) => item.claimed).length,
+        total: achievements.length,
+      },
+    };
+  } catch {
+    return { nickname, level: 1, partner: null };
+  }
+}
 
 /** 云端函数的错误码转成用户能理解的提示。 */
 const ERROR_TEXT: Record<string, string> = {
@@ -46,14 +79,6 @@ export function OnlinePanel({ onDataChanged }: { onDataChanged: () => void }) {
   const [nickname, setNickname] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [friends, setFriends] = useState<CloudProfile[]>([]);
-
-  useEffect(() => {
-    if (!session) return;
-    void listFriends(session.token).then((result) => {
-      if (result.ok) setFriends(result.friends ?? []);
-    });
-  }, [session]);
 
   async function submit() {
     if (busy) return;
@@ -101,11 +126,8 @@ export function OnlinePanel({ onDataChanged }: { onDataChanged: () => void }) {
       setStatus('正在打包本地存档…');
       const pack = await window.desktopApi.exportArchive();
       setStatus(`正在上传 ${formatKb(pack.packedBytes)}（原始 ${formatKb(pack.bytes)}）…`);
-      const result = await uploadArchive(session.token, pack.archive, 0, {
-        nickname: session.nickname,
-        level: 1,
-        partner: null,
-      });
+      const profile = await collectProfile(session.nickname);
+      const result = await uploadArchive(session.token, pack.archive, 0, profile);
       setStatus(
         result.ok
           ? `已上传第 ${result.saveSeq ?? 1} 版存档`
@@ -146,7 +168,6 @@ export function OnlinePanel({ onDataChanged }: { onDataChanged: () => void }) {
   async function signOut() {
     const token = session?.token;
     setSession(null);
-    setFriends([]);
     setStatus('已退出登录');
     if (token) await logout(token);
   }
@@ -184,19 +205,7 @@ export function OnlinePanel({ onDataChanged }: { onDataChanged: () => void }) {
               退出登录
             </button>
           </div>
-          {friends.length > 0 && (
-            <div className="online-friends">
-              <h3>好友</h3>
-              <ul>
-                {friends.map((friend) => (
-                  <li key={friend.username}>
-                    {friend.nickname}
-                    <span className="online-handle">@{friend.username}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <FriendSection token={session.token} />
         </>
       ) : (
         <div className="online-form">

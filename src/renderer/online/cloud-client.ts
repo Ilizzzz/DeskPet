@@ -149,11 +149,21 @@ export async function logout(token: string): Promise<void> {
   }
 }
 
+/** 好友可见的展示投影，随存档一起上传；不含任何存档本体内容。 */
+export interface CloudProfilePayload {
+  nickname: string;
+  level: number;
+  partner: string | null;
+  appearance?: unknown;
+  town?: unknown;
+  achievements?: unknown;
+}
+
 export async function uploadArchive(
   token: string,
   archive: string,
   schemaVersion: number,
-  profile: { nickname: string; level: number; partner: string | null },
+  profile: CloudProfilePayload,
 ): Promise<SaveOutcome> {
   try {
     return await rpc<SaveOutcome>('pet_save', {
@@ -178,6 +188,89 @@ export async function downloadArchive(token: string): Promise<LoadOutcome> {
 export async function listFriends(token: string): Promise<FriendsOutcome> {
   try {
     return await rpc<FriendsOutcome>('pet_friends', { p_token: token });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}
+
+export interface PendingRequest {
+  username: string;
+  nickname: string;
+  requestedAt: string;
+}
+
+export interface PendingOutcome {
+  ok: boolean;
+  error?: string;
+  incoming?: PendingRequest[];
+  outgoing?: PendingRequest[];
+}
+
+export interface FriendActionOutcome {
+  ok: boolean;
+  error?: string;
+  state?: 'pending' | 'accepted' | 'already_friends' | 'declined';
+}
+
+export interface ProfileOutcome {
+  ok: boolean;
+  error?: string;
+  profile?: CloudProfile;
+}
+
+export async function sendFriendRequest(
+  token: string,
+  target: string,
+): Promise<FriendActionOutcome> {
+  try {
+    return await rpc<FriendActionOutcome>('pet_friend_request', {
+      p_token: token,
+      p_target: target,
+    });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}
+
+export async function respondFriendRequest(
+  token: string,
+  from: string,
+  accept: boolean,
+): Promise<FriendActionOutcome> {
+  try {
+    return await rpc<FriendActionOutcome>('pet_friend_respond', {
+      p_token: token,
+      p_from: from,
+      p_accept: accept,
+    });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}
+
+export async function listPendingRequests(token: string): Promise<PendingOutcome> {
+  try {
+    return await rpc<PendingOutcome>('pet_friend_pending', { p_token: token });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}
+
+export async function viewFriendProfile(token: string, target: string): Promise<ProfileOutcome> {
+  try {
+    return await rpc<ProfileOutcome>('pet_profile', { p_token: token, p_target: target });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}
+
+export async function removeFriend(token: string, target: string): Promise<FriendsOutcome> {
+  try {
+    const result = await rpc<{ ok: boolean; error?: string }>('pet_friend_remove', {
+      p_token: token,
+      p_target: target,
+    });
+    return result.ok ? await listFriends(token) : { ok: false, error: result.error };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
   }

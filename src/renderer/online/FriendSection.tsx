@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+  leaveNote,
   listFriends,
+  listNotes,
   listPendingRequests,
   removeFriend,
   respondFriendRequest,
@@ -8,6 +10,7 @@ import {
   viewFriendProfile,
   USERNAME_PATTERN,
   type CloudProfile,
+  type FriendNote,
   type PendingRequest,
 } from './cloud-client';
 
@@ -59,6 +62,8 @@ export function FriendSection({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<CloudProfile | null>(null);
+  const [notes, setNotes] = useState<FriendNote[]>([]);
+  const [noteText, setNoteText] = useState('');
 
   async function refresh() {
     const [friendResult, pendingResult] = await Promise.all([
@@ -117,13 +122,41 @@ export function FriendSection({ token }: { token: string }) {
   }
 
   async function openDetail(username: string) {
-    const result = await viewFriendProfile(token, username);
+    const [result, wall] = await Promise.all([
+      viewFriendProfile(token, username),
+      listNotes(token, username),
+    ]);
     if (!result.ok || !result.profile) {
       setStatus(describe(result.error));
       return;
     }
     setSelected(result.profile);
+    setNotes(wall.ok ? (wall.notes ?? []) : []);
+    setNoteText('');
     setStatus('');
+  }
+
+  async function submitNote() {
+    if (!selected || busy) return;
+    const content = noteText.trim();
+    if (!content) {
+      setStatus('先写点什么再留言');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await leaveNote(token, selected.username, content);
+      if (!result.ok) {
+        setStatus(describe(result.error));
+        return;
+      }
+      setNoteText('');
+      const wall = await listNotes(token, selected.username);
+      if (wall.ok) setNotes(wall.notes ?? []);
+      setStatus('留言已留下');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function drop(username: string) {
@@ -132,7 +165,10 @@ export function FriendSection({ token }: { token: string }) {
       const result = await removeFriend(token, username);
       if (result.ok) {
         setFriends(result.friends ?? []);
-        if (selected?.username === username) setSelected(null);
+        if (selected?.username === username) {
+          setSelected(null);
+          setNotes([]);
+        }
         setStatus('已删除好友');
       } else {
         setStatus(describe(result.error));
@@ -261,6 +297,37 @@ export function FriendSection({ token }: { token: string }) {
               <dd>{readNumber(detail.appearance, 'discovered') ?? 0} 件</dd>
             </div>
           </dl>
+          <div className="online-notes">
+            <h4>留言</h4>
+            {notes.length > 0 ? (
+              <ul>
+                {notes.map((note) => (
+                  <li key={`${note.author}-${note.createdAt}`}>
+                    <span className="online-note-author">{note.nickname}</span>
+                    <span>{note.content}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="online-pending-note">还没有留言，留一句打个招呼。</p>
+            )}
+            <div className="online-friend-add">
+              <input
+                value={noteText}
+                onChange={(event) => setNoteText(event.target.value)}
+                placeholder="留一句给 TA（最多 60 字）"
+                maxLength={60}
+                aria-label="留言内容"
+              />
+              <button
+                className="secondary-button online-mini"
+                onClick={() => void submitNote()}
+                disabled={busy}
+              >
+                留言
+              </button>
+            </div>
+          </div>
           <button
             className="secondary-button online-mini"
             onClick={() => void drop(selected.username)}

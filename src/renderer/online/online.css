@@ -194,6 +194,45 @@
   font-size: 12px;
 }
 
+.online-notes {
+  margin: 0 0 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.online-notes h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.online-notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.online-notes li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.online-note-author {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+}
+
 .online-status {
   margin: 12px 0 0;
   font-size: 12px;

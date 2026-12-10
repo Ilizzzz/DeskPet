@@ -275,3 +275,40 @@ export async function removeFriend(token: string, target: string): Promise<Frien
     return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
   }
 }
+
+export interface FriendNote {
+  author: string;
+  nickname: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface NotesOutcome {
+  ok: boolean;
+  error?: string;
+  notes?: FriendNote[];
+}
+
+export async function leaveNote(
+  token: string,
+  target: string,
+  content: string,
+): Promise<FriendActionOutcome> {
+  try {
+    return await rpc<FriendActionOutcome>('pet_note_leave', {
+      p_token: token,
+      p_target: target,
+      p_content: content,
+    });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}
+
+export async function listNotes(token: string, target: string): Promise<NotesOutcome> {
+  try {
+    return await rpc<NotesOutcome>('pet_note_list', { p_token: token, p_target: target });
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : '无法连接云端' };
+  }
+}

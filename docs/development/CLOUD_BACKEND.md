@@ -23,8 +23,9 @@ publishableKey 只标识应用、本身不含权限，服务端按 Origin 归属
 | `pet_saves`    | 每人一份整档（`payload` 内的 gzip+base64）   | 全部 REVOKE |
 | `pet_profiles` | 好友可见的展示投影                           | 全部 REVOKE |
 | `friendships`  | 好友关系，`pending` / `accepted` / `blocked` | 全部 REVOKE |
+| `friend_notes` | 好友留言，1–60 字                            | 全部 REVOKE |
 
-五张表都不给 `anon` / `authenticated` 任何直接读写权限，客户端只能调用下面的函数。
+以上各表都不给 `anon` / `authenticated` 任何直接读写权限，客户端只能调用下面的函数。
 实测直接 `from('accounts').select()` 与 `from('pet_saves').select()` 均返回 401
 （`DATABASE_42501`）。
 
@@ -56,6 +57,8 @@ crypt(p_password, password_hash) = password_hash
 | `pet_friend_respond(token, from, accept)`           | 接受或拒绝收到的申请                          | `not_signed_in` `no_request`                        |
 | `pet_friend_pending(token)`                         | 收到与发出的待处理申请                        | `not_signed_in`                                     |
 | `pet_friend_remove(token, target)`                  | 删除好友关系                                  | `not_signed_in`                                     |
+| `pet_note_leave(token, target, content)`            | 给好友留言，裁剪空格，超长截到 60 字          | `invalid_target` `empty_content` `not_friend`       |
+| `pet_note_list(token, target)`                      | 读取某人墙上最近 20 条留言，本人或好友可读    | `not_signed_in` `not_friend`                        |
 
 授权：
 
@@ -72,7 +75,9 @@ GRANT EXECUTE ON FUNCTION
   pet_friend_request(text, text),
   pet_friend_respond(text, text, boolean),
   pet_friend_pending(text),
-  pet_friend_remove(text, text)
+  pet_friend_remove(text, text),
+  pet_note_leave(text, text, text),
+  pet_note_list(text, text)
 TO anon, authenticated;
 ```
 
@@ -108,6 +113,8 @@ IPC 边界都不需要改。
 - 注册、错误密码、登录、上传、读回、伪造令牌逐项通过
 - 好友链路：申请 → 待处理 → 接受 → 双方列表 → 查看访客数据 → 删除
 - 边界：加自己 `invalid_target`、加不存在的人 `no_such_user`、有存档但非好友 `not_friend`
+- 留言：好友之间可写可读，空白内容 `empty_content`，超长自动截到 60 字；
+  非好友留言或读取均 `not_friend`，给自己留言 `invalid_target`
 
 ## 7. 未做
 

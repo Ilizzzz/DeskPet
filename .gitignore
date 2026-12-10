@@ -12,3 +12,4 @@ release/
 !docs/release/
 !docs/release/**
 .workbuddy/
+.wbapp_*.genie

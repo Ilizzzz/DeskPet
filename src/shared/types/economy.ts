@@ -34,3 +34,17 @@ export interface PetActivityEvent {
   animationsEnabled?: boolean;
   inputReactionsEnabled?: boolean;
 }
+
+/** 扭蛋结果：重复装扮会折算为星光碎片。 */
+export interface GachaResult {
+  itemId: string;
+  name: string;
+  rarity: ItemRarity;
+  duplicate: boolean;
+  fragmentsAwarded: number;
+}
+
+export interface GachaOutcome {
+  result: GachaResult;
+  appearance: import('./appearance').Appearance;
+}

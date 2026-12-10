@@ -28,6 +28,55 @@ export function registerFeatureIpc(context: FeatureIpcContext): void {
         throw new Error('无效的请求');
     };
 
+  ipcMain.handle('life:get', (event, ...args: unknown[]) => {
+    verifyDashboard(0)(event, args);
+    return context.store().life.snapshot();
+  });
+  ipcMain.handle('life:plant', (event, ...args: unknown[]) => {
+    verifyDashboard(2)(event, args);
+    return context.store().life.plant(args[0], args[1]);
+  });
+  ipcMain.handle('life:water', (event, ...args: unknown[]) => {
+    verifyDashboard(1)(event, args);
+    return context.store().life.water(args[0]);
+  });
+  ipcMain.handle('life:harvest', (event, ...args: unknown[]) => {
+    verifyDashboard(1)(event, args);
+    return context.store().life.harvest(args[0]);
+  });
+  ipcMain.handle('life:fish-start', (event, ...args: unknown[]) => {
+    verifyDashboard(0)(event, args);
+    return context.store().life.startFishing();
+  });
+  ipcMain.handle('life:fish-catch', (event, ...args: unknown[]) => {
+    verifyDashboard(0)(event, args);
+    return context.store().life.catchFish();
+  });
+  ipcMain.handle('life:craft', (event, ...args: unknown[]) => {
+    verifyDashboard(1)(event, args);
+    return context.store().life.craft(args[0]);
+  });
+  ipcMain.handle('life:quest', (event, ...args: unknown[]) => {
+    verifyDashboard(1)(event, args);
+    return context.store().life.claimQuest(args[0]);
+  });
+  ipcMain.handle('habits:get', (event, ...args: unknown[]) => {
+    verifyDashboard(0)(event, args);
+    return context.store().habits.snapshot();
+  });
+  ipcMain.handle('habits:create', (event, ...args: unknown[]) => {
+    verifyDashboard(1)(event, args);
+    return context.store().habits.create(args[0]);
+  });
+  ipcMain.handle('habits:mark', (event, ...args: unknown[]) => {
+    verifyDashboard(2)(event, args);
+    return context.store().habits.mark(args[0], args[1]);
+  });
+  ipcMain.handle('habits:delete', (event, ...args: unknown[]) => {
+    verifyDashboard(1)(event, args);
+    return context.store().habits.remove(args[0]);
+  });
+
   ipcMain.handle('checkin:get', (event, ...args: unknown[]) => {
     verifyDashboard(0)(event, args);
     return context.store().checkin.status();

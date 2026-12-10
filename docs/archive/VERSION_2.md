@@ -1,5 +1,9 @@
 # Version 2 产品规则
 
+> 历史归档：本文件描述 Version 2（2026-10 前后）的产品规则，已被根目录
+> [DeskPet.md](../../DeskPet.md) 取代，仅作历史记录。当前版本说明见
+> [../release/RELEASE_NOTES.md](../release/RELEASE_NOTES.md)。
+
 本文解释 Version 2 的用户规则；精确常量以代码目录为准。
 
 ## 获得与成长

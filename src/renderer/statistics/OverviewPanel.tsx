@@ -1,10 +1,15 @@
+import { DailyQuests } from '../../features/life/DailyQuests';
+import { TravelJournal } from '../../features/community/TravelJournal';
+
 import { UI_ICONS } from '../../data/catalogs/appearance';
 import { nextUnlocks } from '../../data/catalogs/unlocks';
 import { TOOL_DEFINITIONS } from '../../data/catalogs/tools';
 import type { StatisticsSnapshot } from '../../shared/types/statistics';
 import { UNLOCK_CATEGORY_LABELS } from '../../shared/types/unlock';
+import { AdventurePanel } from './AdventurePanel';
 import { CatalogIcon } from './CatalogIcon';
 import { CheckinCard } from './CheckinCard';
+import { fortuneFor } from './fortune';
 import { experienceToLevel, progressPercent } from './growth-utils';
 
 function greeting(date = new Date()): string {
@@ -20,7 +25,7 @@ export function OverviewPanel({
   navigate,
 }: {
   data: StatisticsSnapshot;
-  navigate: (page: 'growth' | 'appearance' | 'tools') => void;
+  navigate: (page: 'growth' | 'appearance' | 'tools' | 'community') => void;
 }) {
   const { growth, today } = data;
   const days = data.days.slice(-7);
@@ -35,6 +40,7 @@ export function OverviewPanel({
 
   const focusTool = TOOL_DEFINITIONS.find((tool) => tool.id === 'focus');
   const todoTool = TOOL_DEFINITIONS.find((tool) => tool.id === 'todo');
+  const fortune = fortuneFor();
   const toolHint = (minimumLevel: number, description: string) =>
     growth.level >= minimumLevel ? description : `Lv.${minimumLevel} 解锁`;
 
@@ -46,6 +52,9 @@ export function OverviewPanel({
           <h2>{greeting()}，今天也在稳稳成长</h2>
           <p>每一次有效操作都会变成经验，也会让下一件随机装扮更近一点。</p>
           <div className="hero-actions">
+            <button className="primary-button" onClick={() => navigate('community')}>
+              去小镇逛逛
+            </button>
             <button className="primary-button" onClick={() => navigate('tools')}>
               开始专注
             </button>
@@ -143,6 +152,33 @@ export function OverviewPanel({
         </section>
         <CheckinCard />
       </div>
+
+      <section className="content-card fortune-card" aria-label="今日运势">
+        <div className="fortune-head">
+          <div>
+            <span className="eyebrow">SHIN CHAN FORTUNE</span>
+            <h2>今日运势 · {fortune.label}</h2>
+            <p>{fortune.message}</p>
+          </div>
+          <span className="fortune-stars" aria-label={`运势 ${fortune.stars} 星`}>
+            {'★'.repeat(fortune.stars)}
+            {'☆'.repeat(5 - fortune.stars)}
+          </span>
+        </div>
+        <div className="fortune-grid">
+          <span>
+            <i className="fortune-color" style={{ background: fortune.luckyColor.hex }} />
+            幸运色 {fortune.luckyColor.name}
+          </span>
+          <span>幸运数字 {fortune.luckyNumber}</span>
+          <span>幸运装扮 {fortune.luckyItemName}</span>
+        </div>
+        <small className="fortune-note">每天 0 点刷新 · 小新的胡言乱语，仅供一笑。</small>
+      </section>
+
+      <DailyQuests navigate={navigate} />
+      <TravelJournal compact onTravel={() => navigate('community')} />
+      <AdventurePanel />
 
       <section className="content-card" aria-label="快捷入口">
         <div className="section-heading">

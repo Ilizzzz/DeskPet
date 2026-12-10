@@ -582,3 +582,31 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 小新语录：气泡式引用，和工具箱其它卡片保持同一视觉语言。 */
+.quote-panel {
+  background: linear-gradient(120deg, #fff9f2 0%, #fffdf8 60%, #fdf3ff 100%);
+}
+
+.quote-bubble {
+  position: relative;
+  margin: 0 0 12px;
+  padding: 18px 20px;
+  border: 1px solid #f0ddcd;
+  border-radius: 16px;
+  background: #fffaf5;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.7;
+}
+
+.quote-bubble::before {
+  content: '“';
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  color: #e8b7a4;
+  font-size: 38px;
+  line-height: 1;
+}

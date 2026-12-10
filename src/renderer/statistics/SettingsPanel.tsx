@@ -367,13 +367,44 @@ export function SettingsPanel({
         <div className="license-card">
           <CatalogIcon src={UI_ICONS.app} fallback={UI_ICONS.app} alt="" />
           <div>
-            <strong>DeskPet {settings.appVersion} · Version 2</strong>
-            <p>新增键盘随机装扮、星星币兑换、成长纪念、宠物缩放、屏幕边缘动作和键鼠反馈。</p>
-            <p>完整素材来源与许可文本见项目文档 docs/THIRD_PARTY_NOTICES.md。</p>
+            <strong>DeskPet {settings.appVersion} · 花园与生活</strong>
+            <p>新增共享花园、海港垂钓、生活工坊、六件装扮、每日生活委托和习惯花园。</p>
+            <p>完整素材来源与许可文本见项目文档 docs/legal/THIRD_PARTY_NOTICES.md。</p>
           </div>
         </div>
       </section>
 
+      <section className="content-card settings-section" aria-label="旅行与快捷操作">
+        <h2>旅行与快捷操作</h2>
+        <details>
+          <summary>地图怎么操作？</summary>
+          <p>
+            点击草地或道路自动寻路；方向键 / WASD 单步移动；靠近建筑按 E 拜访，室内按 Esc
+            返回地图。地图上方可切换小镇、森林和海港。
+          </p>
+        </details>
+        <details>
+          <summary>怎样收集纪念卡与奖励？</summary>
+          <p>
+            到森林或海港拜访居民后，点击室内的收藏按钮获得当地纪念卡。六张集齐可领取 180
+            星星币。小镇探索家与每日散步奖励仍可独立领取。
+          </p>
+        </details>
+        <details>
+          <summary>花园和钓鱼怎么开始？</summary>
+          <p>
+            社区页点击「去花园与海港生活区」，免费播种，等待 2–10 分钟收获。浇水可缩短剩余时间
+            25%。海港每次垂钓等待 20 秒，每天可抛竿 12
+            次；上钩后不必急着领取。收集材料后在生活工坊制作装扮。工具箱可创建习惯，首页可领取每日委托奖励。
+          </p>
+        </details>
+        <details>
+          <summary>进度在哪里保存？</summary>
+          <p>
+            等级、库存、地图位置、纪念册和设置自动保存在本机数据目录。仅清除统计不影响探索；完整重置会清除所有游戏与工具进度。
+          </p>
+        </details>
+      </section>
       <section className="content-card about-card">
         <div>
           <CatalogIcon className="brand-paw" src={UI_ICONS.app} fallback={UI_ICONS.app} alt="" />

@@ -10,9 +10,10 @@ import { InventoryPanel } from './InventoryPanel';
 import { Onboarding } from './Onboarding';
 import { OverviewPanel } from './OverviewPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { CommunityPanel } from '../../features/community/CommunityPanel';
 import { ToolboxPanel } from './ToolboxPanel';
 
-type Page = 'home' | 'growth' | 'appearance' | 'tools' | 'settings';
+type Page = 'community' | 'home' | 'growth' | 'appearance' | 'tools' | 'settings';
 
 const pages: readonly {
   id: Page;
@@ -27,6 +28,13 @@ const pages: readonly {
     icon: UI_ICONS.home,
     title: '今天也在慢慢长大',
     description: '今日数据、成长进度和下一个解锁都在这里。',
+  },
+  {
+    id: 'community',
+    label: '社区',
+    icon: UI_ICONS.home,
+    title: '星邻小镇',
+    description: '散步、拜访和布置小屋，发现桌面之外的小世界。',
   },
   {
     id: 'growth',
@@ -59,6 +67,7 @@ const pages: readonly {
 ];
 
 export function StatisticsPage() {
+  const [pageQuery, setPageQuery] = useState('');
   const [page, setPage] = useState<Page>('home');
   const [data, setData] = useState<StatisticsSnapshot>();
   const [settings, setSettings] = useState<AppSettingsSnapshot>();
@@ -108,18 +117,30 @@ export function StatisticsPage() {
             <small>DESKTOP COMPANION</small>
           </div>
         </div>
+        <label className="sidebar-search">
+          快速找功能
+          <input
+            value={pageQuery}
+            onChange={(e) => setPageQuery(e.target.value)}
+            placeholder="社区、装扮、统计…"
+          />
+        </label>
         <nav aria-label="控制中心导航">
-          {pages.map((entry) => (
-            <button
-              key={entry.id}
-              className={page === entry.id ? 'active' : ''}
-              aria-current={page === entry.id ? 'page' : undefined}
-              onClick={() => setPage(entry.id)}
-            >
-              <CatalogIcon src={entry.icon} fallback={UI_ICONS.app} />
-              {entry.label}
-            </button>
-          ))}
+          {pages
+            .filter((entry) =>
+              (entry.label + entry.title + entry.description).includes(pageQuery.trim()),
+            )
+            .map((entry) => (
+              <button
+                key={entry.id}
+                className={page === entry.id ? 'active' : ''}
+                aria-current={page === entry.id ? 'page' : undefined}
+                onClick={() => setPage(entry.id)}
+              >
+                <CatalogIcon src={entry.icon} fallback={UI_ICONS.app} />
+                {entry.label}
+              </button>
+            ))}
         </nav>
         <div className="sidebar-privacy">
           <CatalogIcon src={UI_ICONS.checkin} fallback={UI_ICONS.app} alt="" />
@@ -162,6 +183,7 @@ export function StatisticsPage() {
           ) : (
             <>
               {page === 'home' && <OverviewPanel data={data} navigate={setPage} />}
+              {page === 'community' && <CommunityPanel />}
               {page === 'growth' && <GrowthPanel data={data} />}
               {page === 'appearance' && (
                 <div className="appearance-layout">

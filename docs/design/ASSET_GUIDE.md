@@ -1,8 +1,9 @@
-# 美术资源指南（Version 2）
+# 美术资源指南（Version 3）
 
 Version 2 的动物角色与装扮使用专门为 DeskPet 生成的二次元 2D 透明 PNG；“数学硕士”
-保留用户原图头部并与生成的写实身体合成；界面图标继续使用 Microsoft Fluent Emoji
-（MIT）。逐文件来源、处理方式、字节数与 SHA-256 以
+保留用户原图头部并与生成的写实身体合成；Version 3 加入六张由 Giphy 贴纸首帧转换的
+蜡笔小新伙伴和 8 件用 Pillow 绘制的主题道具，以及它们组成的场景装饰。界面图标继续使用
+Microsoft Fluent Emoji（MIT）。逐文件来源、处理方式、字节数与 SHA-256 以
 [`public/assets/licenses/sources.json`](../../public/assets/licenses/sources.json) 为准，生成方法与提示词见
 [`ART_GENERATION.md`](ART_GENERATION.md)。
 
@@ -46,6 +47,23 @@ Version 2 的动物角色与装扮使用专门为 DeskPet 生成的二次元 2D 
 | 手持 | `public/assets/items/balloon_red.png`、`public/assets/items/bouquet_flower.png`、`public/assets/items/wand_magic.png`、`public/assets/items/party_popper.png`、`public/assets/items/crystal_ball.png`、`public/assets/items/lantern_star.png`                                                                       |
 | 背部 | `public/assets/items/backpack_school.png`、`public/assets/items/handbag_fashion.png`、`public/assets/items/umbrella_closed.png`、`public/assets/items/rocket_jet.png`、`public/assets/items/wing_angel.png`、`public/assets/items/cape_night.png`                                                                   |
 
+## V3 蜡笔小新主题（20）
+
+| 类型 | local_path                                                                                                                                                                                                                                                       |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 角色 | `public/assets/characters/shin_chan.png`、`public/assets/characters/pixel_shin.png`、`public/assets/characters/shiro.png`、`public/assets/characters/yellow_shin.png`、`public/assets/characters/smile_shin.png`、`public/assets/characters/chicken_shin.png`    |
+| 头部 | `public/assets/items/action_mask.png`                                                                                                                                                                                                                            |
+| 面部 | `public/assets/items/shin_brows.png`                                                                                                                                                                                                                             |
+| 颈部 | `public/assets/items/defense_badge.png`                                                                                                                                                                                                                          |
+| 手持 | `public/assets/items/crayon_red.png`、`public/assets/items/chocobi.png`、`public/assets/items/green_pepper.png`、`public/assets/items/shiro_plush.png`                                                                                                           |
+| 背部 | `public/assets/items/action_cape.png`                                                                                                                                                                                                                            |
+| 宝藏 | `public/assets/treasures/action_card.png`、`public/assets/treasures/chocobi_gold.png`、`public/assets/treasures/pepper_crown.png`、`public/assets/treasures/kasukabe_map.png`、`public/assets/treasures/shiro_medal.png`、`public/assets/treasures/dino_egg.png` |
+
+六位小新伙伴来自 Giphy 上公开的蜡笔小新贴纸：取 webp 首帧、保留透明通道后等比缩放并居中到
+256×256 RGBA 画布（像素小新使用 NEAREST 保留像素风）。8 件道具与 6 个探险宝藏图标由一次性
+Pillow 生成脚本绘制（4 倍超采样、深色描边）。这些素材仅在本地个人项目中使用，版权归蜡笔小新
+原作者与权利方所有。
+
 ## Microsoft Fluent Emoji
 
 界面和工具图标仍来自 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)，
@@ -73,5 +91,11 @@ npm run validate:assets
 ```
 
 校验脚本检查目录引用、PNG 签名、尺寸、位深、透明通道、画面非空、来源登记和本指南中的
-路径。视觉验收还需检查 9 个伙伴的五个槽位、用户微调、关键动作、25%–125% 缩放及地毯
+路径。视觉验收还需检查 15 个伙伴的五个槽位、用户微调、关键动作、25%–125% 缩放及地毯
 透明边缘。
+
+## 5.0 生活主题装扮
+
+以下六件素材来自 Microsoft Fluent Emoji，MIT 许可，原图未修改；来源、哈希及授权文件见 sources.json。
+
+`public/assets/items/sunflower_bouquet.png`、`public/assets/items/hibiscus_pin.png`、`public/assets/items/fishing_rod.png`、`public/assets/items/star_telescope.png`、`public/assets/items/trail_compass.png`、`public/assets/items/herb_sprig.png`。

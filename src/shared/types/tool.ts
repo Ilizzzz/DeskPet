@@ -6,7 +6,9 @@ export type ToolId =
   | 'todo'
   | 'water'
   | 'countdown'
-  | 'anniversary';
+  | 'anniversary'
+  | 'shin_quotes'
+  | 'habits';
 
 export type ToolCategory = 'productivity' | 'health' | 'utility';
 

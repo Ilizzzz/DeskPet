@@ -74,6 +74,10 @@ export class AchievementService {
       }
     ).level;
     return {
+      harvests: this.count('SELECT COUNT(*) AS count FROM life_harvests'),
+      catches: this.count('SELECT COUNT(*) AS count FROM fishing_runs WHERE claimed = 1'),
+      fishKinds: this.count('SELECT COUNT(*) AS count FROM fish_collection'),
+      habitDays: this.count('SELECT COUNT(DISTINCT date) AS count FROM habit_days'),
       totalInput: input.keyboard + input.mouse,
       keyboard: input.keyboard,
       mouse: input.mouse,

@@ -162,7 +162,7 @@ describe('statistics persistence', () => {
         DROP TABLE item_discoveries;
         DROP TABLE item_wishlist;
         DROP TABLE economy_transactions;
-        DROP TABLE item_adjustments;
+        DROP TABLE item_adjustments; DROP TABLE garden_plots; DROP TABLE life_materials; DROP TABLE life_harvests; DROP TABLE fishing_runs; DROP TABLE fish_collection; DROP TABLE life_quest_claims; DROP TABLE habits; DROP TABLE habit_days; DROP TABLE community_souvenirs; DROP TABLE community_state; DROP TABLE community_visits; DROP TABLE community_rewards;
         ALTER TABLE app_preferences DROP COLUMN pet_scale;
         ALTER TABLE app_preferences DROP COLUMN edge_snap_enabled;
         ALTER TABLE app_preferences DROP COLUMN input_reactions_enabled;
@@ -213,7 +213,8 @@ describe('statistics persistence', () => {
       ).toEqual([{ itemId: 'beret_artist', quantity: 1 }]);
       store.close();
 
-      const backupFile = `${file.slice(0, -'.sqlite'.length)}.pre-v17.sqlite`;
+      // 迁移前快照文件名随架构版本变化，当前架构为 21。
+      const backupFile = `${file.slice(0, -'.sqlite'.length)}.pre-v21.sqlite`;
       const backup = new DatabaseSync(backupFile, { readOnly: true });
       expect(backup.prepare('PRAGMA user_version').get()).toEqual({ user_version: 15 });
       expect(

@@ -87,4 +87,25 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     minimumLevel: 18,
     requiresPermission: false,
   },
+  // V3：轻松向工具，不产生提醒也不接触系统能力，纯粹陪用户乐一下。
+  {
+    id: 'shin_quotes',
+    name: '小新语录',
+    description: '随机播放一句小新式人生哲学，给忙碌按个暂停键。',
+    icon: 'assets/icons/app.png',
+    category: 'utility',
+    defaultEnabled: true,
+    minimumLevel: 3,
+    requiresPermission: false,
+  },
+  {
+    id: 'habits',
+    name: '习惯花园',
+    description: '记录每天的小习惯，七日足迹看得见。',
+    icon: 'assets/icons/checkin.png',
+    category: 'productivity',
+    defaultEnabled: true,
+    minimumLevel: 1,
+    requiresPermission: false,
+  },
 ] as const;

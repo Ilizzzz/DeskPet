@@ -18,11 +18,11 @@
 
 ### `product/` 产品与数值
 
-- [Version 2 产品规则](product/VERSION_2.md)
 - [经济平衡测算](product/ECONOMY_BALANCE.md)
 
 ### `design/` 美术与资源
 
+- [5.0 花园与生活设计](design/LIFE_5.md)
 - [资源指南](design/ASSET_GUIDE.md)
 - [图像生成与落地](design/ART_GENERATION.md)
 
@@ -31,6 +31,10 @@
 - [发布说明](release/RELEASE_NOTES.md)
 - [已知问题与人工检查](release/KNOWN_ISSUES.md)
 - [安装与卸载](release/UNINSTALL.md)
+
+### `archive/` 历史归档
+
+- [历史版本说明](archive/README.md)：1.0.0–3.2.0 的发布说明与 Version 2 产品规则，仅作历史记录。
 
 ### `legal/` 隐私与许可证
 

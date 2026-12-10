@@ -794,6 +794,236 @@ button:disabled {
   font-weight: 650;
 }
 
+/* Shin-chan daily fortune */
+.fortune-card {
+  display: grid;
+  gap: 12px;
+  background: linear-gradient(120deg, #fff9f2 0%, #fffdf8 55%, #fff3ec 100%);
+}
+
+.fortune-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.fortune-head h2 {
+  margin: 4px 0 4px;
+  font-size: 22px;
+}
+
+.fortune-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.fortune-stars {
+  flex: 0 0 auto;
+  color: #e8a23c;
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+.fortune-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fortune-grid span {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid #f0ddcd;
+  border-radius: 999px;
+  background: #fffaf5;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.fortune-color {
+  width: 13px;
+  height: 13px;
+  border: 1px solid rgba(43, 35, 32, 0.18);
+  border-radius: 50%;
+}
+
+.fortune-note {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+/* Kasukabe adventure */
+.adventure-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.adventure-run {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px dashed #e4cdb8;
+  border-radius: 16px;
+  background: #fffaf3;
+}
+
+.adventure-run.is-ready {
+  border-color: #efb44c;
+  background: linear-gradient(120deg, #fff6e0, #fffdf7);
+}
+
+.adventure-avatar {
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 30%, #fff, #f4e6d2);
+  border: 1px solid #eedcc8;
+}
+
+.adventure-avatar img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.adventure-run-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.adventure-run-body small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.adventure-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f0e2d2;
+}
+
+.adventure-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f6b04c, #e8754a);
+  transition: width 0.6s linear;
+}
+
+.adventure-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.adventure-companion {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid #ead9c6;
+  border-radius: 999px;
+  background: #fffdf9;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adventure-companion img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.adventure-companion.is-selected {
+  border-color: #e8754a;
+  background: #fff1e6;
+  box-shadow: 0 2px 8px rgba(232, 117, 74, 0.18);
+}
+
+.adventure-start {
+  margin-left: auto;
+}
+
+.adventure-error,
+.adventure-result {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.adventure-error {
+  color: #c4472c;
+}
+
+.adventure-result {
+  color: #2f8a5b;
+}
+
+.treasure-gallery {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.treasure-item {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 8px 4px;
+  border: 1px solid #efe2d1;
+  border-radius: 14px;
+  background: #fffdf9;
+  text-align: center;
+}
+
+.treasure-item img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.treasure-item figcaption {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.treasure-item.is-owned {
+  border-color: #f0d6a8;
+  background: linear-gradient(160deg, #fff8e8, #fffdf8);
+}
+
+.treasure-item.is-locked {
+  opacity: 0.55;
+}
+
+.treasure-locked {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px dashed #d9c7b2;
+  color: #b6a08a;
+  font-weight: 700;
+}
+
 /* Quick entries */
 .quick-grid {
   display: grid;
@@ -2016,6 +2246,81 @@ button:disabled {
   width: 76px;
 }
 
+.gacha-card {
+  background: linear-gradient(135deg, #fff8f2 0%, #fffdf9 60%, #f3f7ff 100%);
+}
+
+.gacha-odds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.gacha-odds span {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdfa;
+}
+
+.gacha-hint {
+  margin: -2px 0 14px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.gacha-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #f0ddcd;
+  border-radius: 14px;
+  background: #fff6ee;
+  animation: gacha-pop 0.35s ease-out;
+}
+
+.gacha-result.duplicate {
+  border-color: #e3d9f5;
+  background: var(--violet-soft);
+}
+
+.gacha-result img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.gacha-result div {
+  display: grid;
+  gap: 3px;
+}
+
+.gacha-result strong {
+  font-size: 14px;
+}
+
+.gacha-result small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@keyframes gacha-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .inventory-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2815,4 +3120,87 @@ progress::-webkit-progress-value {
   .install-summary {
     flex-direction: column;
   }
+}
+.filter-bar {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filter-bar label {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.filter-bar input:not([type='checkbox']),
+.filter-bar select,
+.sidebar-search input {
+  border: 1px solid #d9ccbd;
+  border-radius: 8px;
+  padding: 9px;
+  background: #fffdf7;
+  color: #5b554d;
+  max-width: 100%;
+}
+.sidebar-search {
+  display: block;
+  font-size: 11px;
+  color: #948573;
+  margin: 12px 0;
+}
+.sidebar-search input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 11px;
+  box-sizing: border-box;
+}
+.journey-regions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 18px 0;
+}
+.journey-regions article {
+  padding: 16px;
+  background: #eef0df;
+  border: 1px solid #d4dac0;
+  border-radius: 12px;
+}
+.journey-regions strong,
+.journey-regions small {
+  display: block;
+}
+.journey-regions progress {
+  width: 100%;
+  accent-color: #829469;
+  margin: 12px 0;
+}
+.journey-regions small {
+  font-size: 11px;
+  color: #7c856c;
+}
+.journey-residents {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.journey-residents article {
+  border-bottom: 1px solid #e7e2d5;
+  padding: 12px 0;
+}
+.journey-residents b,
+.journey-residents span {
+  display: block;
+  font-size: 12px;
+}
+.journey-residents span {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #9a8c7a;
+}
+.travel-journal > p {
+  font-size: 13px;
+  color: #8c806f;
 }

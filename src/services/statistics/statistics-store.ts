@@ -1,3 +1,6 @@
+import { LifeService } from '../../features/life/life-service';
+import { LIFE_SCHEMA } from '../../features/life/life-schema';
+import { HabitsService } from '../../tools/habits/habits-service';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync } from 'node:fs';
 import { NotesService } from '../../tools/notes/notes-service';
@@ -16,6 +19,8 @@ import { AnniversaryService } from '../../tools/anniversary/anniversary-service'
 import { WaterService } from '../../tools/water/water-service';
 import { grantLevelReward, grantReward } from '../rewards/rewards';
 import { DropService } from '../../features/inventory/drop-service';
+import { CommunityService } from '../../features/community/community-service';
+import { AdventureService } from '../../features/adventure/adventure-service';
 import type { DropEvent } from '../../shared/types/economy';
 import { UNLOCKS } from '../../data/catalogs/unlocks';
 import {
@@ -34,7 +39,7 @@ import {
 } from '../../shared/types/statistics';
 
 /** 当前数据库结构版本；升级时必须追加迁移而不重建用户数据库。 */
-const SCHEMA_VERSION = 17;
+const SCHEMA_VERSION = 21;
 
 export class StatisticsStore {
   private readonly db: DatabaseSync;
@@ -137,6 +142,19 @@ export class StatisticsStore {
     if (version < 15) this.migrateAppearanceAndFeatures();
     if (version < 16) this.migrateVersion2(isNewDatabase);
     if (version < 17) this.migrateItemAdjustments();
+    if (version < 18) this.migrateAdventure();
+    if (version < 19)
+      this.db.exec(`BEGIN;
+      CREATE TABLE community_state (id INTEGER PRIMARY KEY CHECK(id = 1), x INTEGER NOT NULL, y INTEGER NOT NULL, home_theme TEXT NOT NULL);
+      INSERT INTO community_state VALUES (1, 12, 13, 'mint');
+      CREATE TABLE community_visits (place_id TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY(place_id, date));
+      CREATE TABLE community_rewards (reward_key TEXT PRIMARY KEY);
+      PRAGMA user_version = 19; COMMIT;`);
+    if (version < 20)
+      this.db.exec(
+        `BEGIN; ALTER TABLE community_state ADD COLUMN region TEXT NOT NULL DEFAULT 'town'; CREATE TABLE community_souvenirs (place_id TEXT PRIMARY KEY, obtained_at INTEGER NOT NULL); PRAGMA user_version = 20; COMMIT;`,
+      );
+    if (version < 21) this.db.exec(`BEGIN; ${LIFE_SCHEMA} PRAGMA user_version = 21; COMMIT;`);
     this.initializeProgression();
   }
 
@@ -163,6 +181,29 @@ export class StatisticsStore {
         PRIMARY KEY(character_id, item_id)
       );
       PRAGMA user_version = 17;
+    COMMIT;`);
+  }
+
+  /** 18 版：春日部探险记录与专属宝藏图鉴，仅追加表、不改动已有数据。 */
+  private migrateAdventure(): void {
+    this.db.exec(`BEGIN;
+      CREATE TABLE IF NOT EXISTS adventure_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        character_id TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        ends_at INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK(status IN ('active', 'claimed')),
+        reward_kind TEXT CHECK(reward_kind IN ('coins', 'fragments', 'treasure')),
+        reward_amount INTEGER,
+        treasure_id TEXT,
+        claimed_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS adventure_runs_status ON adventure_runs(status, id);
+      CREATE TABLE IF NOT EXISTS adventure_treasures (
+        treasure_id TEXT PRIMARY KEY,
+        obtained_at INTEGER NOT NULL
+      );
+      PRAGMA user_version = 18;
     COMMIT;`);
   }
 
@@ -264,6 +305,20 @@ export class StatisticsStore {
   }
   get drops(): DropService {
     return new DropService(this.db);
+  }
+  get life(): LifeService {
+    return new LifeService(this.db);
+  }
+  get habits(): HabitsService {
+    return new HabitsService(this.db);
+  }
+
+  get community(): CommunityService {
+    return new CommunityService(this.db);
+  }
+
+  get adventure(): AdventureService {
+    return new AdventureService(this.db);
   }
   get tools(): ToolRegistryService {
     return new ToolRegistryService(this.db);
@@ -472,6 +527,20 @@ export class StatisticsStore {
         DELETE FROM item_discoveries;
         DELETE FROM economy_transactions;
         DELETE FROM item_adjustments;
+        UPDATE garden_plots SET crop = NULL, planted_at = 0, ready_at = 0, watered = 0;
+        DELETE FROM life_materials;
+        DELETE FROM life_harvests;
+        DELETE FROM fishing_runs;
+        DELETE FROM fish_collection;
+        DELETE FROM life_quest_claims;
+        DELETE FROM habit_days;
+        DELETE FROM habits;
+        DELETE FROM community_visits;
+        DELETE FROM community_rewards;
+        DELETE FROM community_souvenirs;
+        UPDATE community_state SET x = 12, y = 13, region = 'town', home_theme = 'mint' WHERE id = 1;
+        DELETE FROM adventure_runs;
+        DELETE FROM adventure_treasures;
         DELETE FROM focus_sessions;
         DELETE FROM notes;
         DELETE FROM tool_settings;

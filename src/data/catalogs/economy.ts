@@ -5,6 +5,17 @@ import { ITEMS } from './appearance';
 export const KEYBOARD_COUNT_PER_DROP = 1500;
 export const FRAGMENT_TO_COINS_RATE = 20;
 
+/** V3 扭蛋机：一次消耗 100 星星币，按稀有度权重抽取已有目录中的装扮。 */
+export const GACHA_COST = 100;
+/** 重复装扮折算成星光碎片，避免玩家觉得白花星星币。 */
+export const GACHA_DUPLICATE_FRAGMENTS = 5;
+export const GACHA_RARITY_WEIGHTS: Readonly<Record<ItemRarity, number>> = {
+  common: 50,
+  rare: 30,
+  epic: 15,
+  legendary: 5,
+};
+
 const PRICE_BY_RARITY: Readonly<Record<ItemRarity, number>> = {
   common: 80,
   rare: 180,
@@ -74,6 +85,8 @@ export function itemEconomy(itemId: string): ItemEconomy | undefined {
 export function validateEconomyCatalog(): void {
   const total = DROP_POOL.reduce((sum, entry) => sum + entry.weight, 0);
   if (total !== 100) throw new Error(`掉落概率总和必须为 100，当前为 ${total}`);
+  const gachaTotal = Object.values(GACHA_RARITY_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
+  if (gachaTotal !== 100) throw new Error(`扭蛋概率总和必须为 100，当前为 ${gachaTotal}`);
   const ids = new Set<string>();
   for (const entry of DROP_POOL) {
     if (!Number.isFinite(entry.weight) || entry.weight <= 0) throw new Error('掉落概率无效');

@@ -1,7 +1,8 @@
 node_modules/
 .vite/
 out/
-build/
+/build/*
+!/build/loading.gif
 dist/
 coverage/
 *.log
@@ -10,3 +11,4 @@ deskpet-forge-template/
 release/
 !docs/release/
 !docs/release/**
+.workbuddy/

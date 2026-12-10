@@ -21,15 +21,19 @@
 
 ## 数据库
 
-`StatisticsStore` 使用 Node 内置 SQLite，当前 `user_version = 17`。
+`StatisticsStore` 使用 Node 内置 SQLite，当前 `user_version = 21`。
 
 打开旧数据库时，迁移开始前先通过 SQLite `VACUUM INTO` 生成一致性备份
-`statistics.pre-v17.sqlite`；已有备份不会被后续启动覆盖。
+`statistics.pre-v21.sqlite`；已有备份不会被后续启动覆盖。
 
 - v1–v14：统计、成长、钱包、基础外观和工具基础数据。
 - v15：五槽位外观、碎片、签到、成就和扩展工具。
 - v16：掉落进度、掉落记录、发现记录、心愿、经济流水及桌宠显示偏好。
 - v17：`item_adjustments`，按 `(character_id, item_id)` 保存偏移和缩放。
+- v18：探险记录与专属宝藏。
+- v19：社区位置、每日拜访与唯一奖励键；奖励、钱包和流水同事务写入。
+- v20：社区区域字段和旅行纪念卡表；跨地图拜访校验区域与距离，原探索家奖励仍只检查小镇六处。
+- v21：生活玩法（菜地、作物、垂钓、材料、每日委托）与习惯数据；见 `src/features/life/life-schema.ts`。
 
 输入统计、经验、掉落、库存和等级奖励在同一事务结算。外观微调通过 `AppearanceService`
 校验，只允许修改当前伙伴正在佩戴的有效装扮；默认值会删除覆盖记录。
@@ -66,3 +70,11 @@
 - Forge 打包钩子复制并解包原生监听模块；`npm run check:package` 校验分发目录。
 
 发布前还必须在项目外运行 `--input-hook-smoke-test`，避免仓库依赖造成误报。
+
+## 社区
+
+`src/features/community` 提供独立 UI、像素美术组件与数据库服务；`src/data/catalogs/community.ts` 提供地点、碰撞与 BFS 寻路纯逻辑。IPC 仅允许控制中心主框架调用固定的读取、移动、拜访、领奖与主题设置接口。奖励由主进程校验位置、访问进度和唯一领取键。
+
+## 生活与习惯
+
+`src/features/life` 管理菜地、钓鱼、材料、制作与每日委托；`src/tools/habits` 管理自定义习惯。两者通过数据库中已验证的事实汇总任务进度；界面不传入金币、概率或完成数量。v21 追加迁移，所有奖励与扣料在主进程事务内完成，钓鱼结果在抛竿时保存，唯一索引约束同时只有一竿。固定 IPC 由 `src/main/ipc/features.ts` 验证主框架及参数数量，服务校验业务参数。

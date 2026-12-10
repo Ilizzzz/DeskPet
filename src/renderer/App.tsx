@@ -19,6 +19,15 @@ import {
   itemById,
   resolvedAnchor,
 } from '../data/catalogs/appearance';
+import {
+  PET_IDLE_LINES,
+  PET_FOCUS_LINES,
+  PET_SLEEP_LINES,
+  SHIN_PET_IDLE_LINES,
+  SHIN_PET_FOCUS_LINES,
+  SHIN_PET_SLEEP_LINES,
+  SHIN_CHARACTER_IDS,
+} from '../data/catalogs/quotes';
 import { resolvePetState } from '../features/appearance/pet-state-machine';
 import './pet.css';
 
@@ -41,37 +50,36 @@ const FALLBACK_EMOJI: Readonly<Record<string, string>> = {
   turtle: '🐢',
   hedgehog: '🦔',
   chipmunk: '🐿️',
+  shin_chan: '🖍️',
+  shiro: '🐶',
+  yellow_shin: '👕',
+  smile_shin: '😊',
+  chicken_shin: '🐤',
+  pixel_shin: '👾',
 };
-
-const IDLE_LINES = [
-  '今天也要一起加油呀。',
-  '双击我，可以打开控制中心。',
-  '按住我，可以拖到桌面任意角落。',
-  '记得喝口水，站起来伸个懒腰。',
-];
-const FOCUS_LINES = [
-  '专注模式进行中，我帮你看着时间。',
-  '再坚持一会儿，就快完成了。',
-  '认真工作的你最好看。',
-];
-const SLEEP_LINES = ['呼…呼…', '我打个盹，有事叫我。', '再陪我眯五分钟…'];
 
 function pickLine(lines: readonly string[]): string {
   return lines[Math.floor(Math.random() * lines.length)];
 }
 
 function idleLine(level: number): string {
-  const lines = [...IDLE_LINES];
+  const lines = [...PET_IDLE_LINES];
   if (level >= 20) lines.push(`已经陪你到 Lv.${level} 啦，真厉害。`);
   else if (level >= 10) lines.push(`Lv.${level} 了，我们继续一起成长。`);
   else lines.push('多陪我一会儿，就能解锁新伙伴啦。');
   return pickLine(lines);
 }
 
-function clickSpeech(level: number, focusing: boolean, isSleeping: boolean): string {
-  if (isSleeping) return pickLine(SLEEP_LINES);
-  if (focusing) return pickLine(FOCUS_LINES);
-  return idleLine(level);
+function clickSpeech(
+  level: number,
+  focusing: boolean,
+  isSleeping: boolean,
+  characterId?: string,
+): string {
+  const shin = characterId !== undefined && SHIN_CHARACTER_IDS.has(characterId);
+  if (isSleeping) return pickLine(shin ? SHIN_PET_SLEEP_LINES : PET_SLEEP_LINES);
+  if (focusing) return pickLine(shin ? SHIN_PET_FOCUS_LINES : PET_FOCUS_LINES);
+  return shin ? pickLine(SHIN_PET_IDLE_LINES) : idleLine(level);
 }
 
 function itemTransform(anchor: ItemAnchor): string | undefined {
@@ -146,7 +154,7 @@ export function App() {
     cancelPendingClick();
     clickTimer.current = setTimeout(() => {
       clickTimer.current = undefined;
-      showSpeech(clickSpeech(appearance?.level ?? 1, focus, sleeping));
+      showSpeech(clickSpeech(appearance?.level ?? 1, focus, sleeping, appearance?.character));
     }, CLICK_DELAY);
   };
 

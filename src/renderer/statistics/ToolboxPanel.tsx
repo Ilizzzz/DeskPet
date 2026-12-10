@@ -1,3 +1,4 @@
+import { HabitsPanel } from '../../tools/habits/HabitsPanel';
 import { useEffect, useState, type ComponentType } from 'react';
 import type { StatisticsSnapshot } from '../../shared/types/statistics';
 import type { ToolId, ToolState } from '../../shared/types/tool';
@@ -6,12 +7,14 @@ import { CountdownPanel } from './CountdownPanel';
 import { FocusPanel } from './FocusPanel';
 import { NotesPanel } from './NotesPanel';
 import { SedentaryPanel } from './SedentaryPanel';
+import { ShinQuotesPanel } from './ShinQuotesPanel';
 import { SummaryPanel } from './SummaryPanel';
 import { TodoPanel } from './TodoPanel';
 import { WaterPanel } from './WaterPanel';
 import '../tools.css';
 
 const PANELS: Record<ToolId, ComponentType> = {
+  habits: HabitsPanel,
   daily_summary: SummaryPanel,
   focus: FocusPanel,
   notes: NotesPanel,
@@ -20,6 +23,7 @@ const PANELS: Record<ToolId, ComponentType> = {
   water: WaterPanel,
   countdown: CountdownPanel,
   anniversary: AnniversaryPanel,
+  shin_quotes: ShinQuotesPanel,
 };
 
 /** 锁图标用内联 SVG，避免再引入字符图标或额外素材。 */
@@ -38,8 +42,10 @@ function LockIcon() {
   );
 }
 
-/** 工具箱：8 个工具按成长等级解锁，已解锁工具保留独立启停。 */
+/** 工具箱：10 个工具按成长等级解锁，已解锁工具保留独立启停。 */
 export function ToolboxPanel() {
+  const [query, setQuery] = useState('');
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [tools, setTools] = useState<ToolState[]>([]);
   const [level, setLevel] = useState<number>();
   const [loading, setLoading] = useState(true);
@@ -106,7 +112,11 @@ export function ToolboxPanel() {
 
   const currentLevel = level ?? 1;
   const unlockedCount = tools.filter((tool) => tool.unlocked).length;
-  const activePanels = tools.filter((tool) => tool.unlocked && tool.enabled);
+  const visibleTools = tools.filter(
+    (tool) =>
+      (!onlyAvailable || tool.unlocked) && (tool.name + tool.description).includes(query.trim()),
+  );
+  const activePanels = visibleTools.filter((tool) => tool.unlocked && tool.enabled);
   return (
     <>
       <section className="content-card tool-intro" aria-label="工具箱概览">
@@ -124,6 +134,26 @@ export function ToolboxPanel() {
         </div>
       </section>
 
+      <section className="content-card filter-bar">
+        <label>
+          查找工具{' '}
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索名称或用途"
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={onlyAvailable}
+            onChange={(e) => setOnlyAvailable(e.target.checked)}
+          />
+          只看已解锁
+        </label>
+        <span>{visibleTools.length} 个工具</span>
+        {!visibleTools.length && <p>没有匹配的工具，试试其他关键词。</p>}
+      </section>
       {error && (
         <div className="tool-error-banner" role="alert">
           <strong>读取失败</strong>
@@ -139,7 +169,7 @@ export function ToolboxPanel() {
           <p className="tool-empty">暂未读取到工具，请稍后重试。</p>
         ) : (
           <div className="tool-grid">
-            {tools.map((tool) => {
+            {visibleTools.map((tool) => {
               const remaining = Math.max(0, tool.minimumLevel - currentLevel);
               const percent =
                 tool.minimumLevel > 0

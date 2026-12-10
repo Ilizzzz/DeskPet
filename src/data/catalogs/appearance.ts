@@ -29,7 +29,8 @@ export interface ItemDefinition {
  * 全部角色使用同一套 256×256 透明画布。动物伙伴采用 V2 原创二次元 2D 立绘，
  * 用户提供的真人伙伴保留原始头部像素，身体使用写实补绘并做透明合成。
  *
- * 解锁等级刻意拉长到 28 级，保证成长过程中持续出现新伙伴或新装扮。
+ * 解锁等级刻意拉长到 30 级，保证成长过程中持续出现新伙伴或新装扮。
+ * V3 追加的蜡笔小新伙伴沿用同样的 256×256 透明画布规格。
  */
 export const CHARACTERS: readonly CharacterDefinition[] = [
   {
@@ -95,9 +96,52 @@ export const CHARACTERS: readonly CharacterDefinition[] = [
     unlockLevel: 28,
     asset: 'assets/characters/chipmunk.png',
   },
+  // V3：蜡笔小新联动伙伴。按用户要求，小新系伙伴与小白均无等级限制，Lv.1 起全部可选。
+  {
+    id: 'shin_chan',
+    name: '小新',
+    description: '五岁，最爱巧克比和动感超人，偶尔帮你把桌面搞得更热闹。',
+    unlockLevel: 1,
+    asset: 'assets/characters/shin_chan.png',
+  },
+  {
+    id: 'shiro',
+    name: '小白',
+    description: '会自己回家的白色小狗，偶尔替小新背锅，是春日部最靠谱的伙伴。',
+    unlockLevel: 1,
+    asset: 'assets/characters/shiro.png',
+  },
+  {
+    id: 'yellow_shin',
+    name: '小新·黄T恤',
+    description: '换上黄色 T 恤和绿色短裤，今天走清爽路线。',
+    unlockLevel: 1,
+    asset: 'assets/characters/yellow_shin.png',
+  },
+  {
+    id: 'smile_shin',
+    name: '小新·笑眯眯',
+    description: '笑眯眯地看着你，大概已经想好了下一个恶作剧。',
+    unlockLevel: 1,
+    asset: 'assets/characters/smile_shin.png',
+  },
+  {
+    id: 'chicken_shin',
+    name: '小新·小鸡装',
+    description: '套上小鸡装就能起飞，虽然落地姿势从来不太优雅。',
+    unlockLevel: 1,
+    asset: 'assets/characters/chicken_shin.png',
+  },
+  {
+    id: 'pixel_shin',
+    name: '像素小新',
+    description: '从 8-bit 世界穿越而来的小新，走路自带复古音效。',
+    unlockLevel: 1,
+    asset: 'assets/characters/pixel_shin.png',
+  },
 ] as const;
 
-/** Version 2 装扮目录，覆盖五个槽位，并包含五件成长里程碑装扮。 */
+/** 装扮目录，覆盖五个槽位，并包含五件成长里程碑装扮；V3 追加蜡笔小新主题装扮。 */
 export const ITEMS: readonly ItemDefinition[] = [
   {
     id: 'cap_blue',
@@ -368,6 +412,133 @@ export const ITEMS: readonly ItemDefinition[] = [
     rarity: 'legendary',
     asset: 'assets/items/cape_night.png',
     unlockLevel: 30,
+  },
+  // V3：蜡笔小新主题装扮，名称统一使用“小新-”前缀，全部通过星星币兑换或扭蛋获得。
+  {
+    id: 'crayon_red',
+    name: '小新-红色蜡笔',
+    description: '画一笔属于自己的涂鸦，画歪了也没关系。',
+    slot: 'hand',
+    rarity: 'common',
+    asset: 'assets/items/crayon_red.png',
+    unlockLevel: 2,
+  },
+  {
+    id: 'shin_brows',
+    name: '小新-标志眉毛',
+    description: '浓到可以夹住一支蜡笔，生气和发呆都很有辨识度。',
+    slot: 'face',
+    rarity: 'rare',
+    asset: 'assets/items/shin_brows.png',
+    unlockLevel: 6,
+  },
+  {
+    id: 'chocobi',
+    name: '小新-巧克比',
+    description: '咔嚓咔嚓，零食时间到，星星形状的最后一块永远最香。',
+    slot: 'hand',
+    rarity: 'rare',
+    asset: 'assets/items/chocobi.png',
+    unlockLevel: 9,
+  },
+  {
+    id: 'green_pepper',
+    name: '小新-青椒',
+    description: '小新最不擅长面对的东西，拿在手里需要一点勇气。',
+    slot: 'hand',
+    rarity: 'rare',
+    asset: 'assets/items/green_pepper.png',
+    unlockLevel: 11,
+  },
+  {
+    id: 'action_mask',
+    name: '小新-动感超人面具',
+    description: '戴上它就是正义的伙伴，音量也会不自觉地变大。',
+    slot: 'head',
+    rarity: 'rare',
+    asset: 'assets/items/action_mask.png',
+    unlockLevel: 13,
+  },
+  {
+    id: 'shiro_plush',
+    name: '小新-小白玩偶',
+    description: '毛茸茸的白色小狗玩偶，会陪你一起发呆，也会替你先睡着。',
+    slot: 'hand',
+    rarity: 'epic',
+    asset: 'assets/items/shiro_plush.png',
+    unlockLevel: 16,
+  },
+  {
+    id: 'defense_badge',
+    name: '小新-防卫队徽章',
+    description: '春日部防卫队荣誉队员的证明，戴上就要负责守护放学路。',
+    slot: 'neck',
+    rarity: 'epic',
+    asset: 'assets/items/defense_badge.png',
+    unlockLevel: 19,
+  },
+  {
+    id: 'action_cape',
+    name: '小新-动感披风',
+    description: '披上它就能飞起来，至少在小新本人心里是这样。',
+    slot: 'back',
+    rarity: 'legendary',
+    asset: 'assets/items/action_cape.png',
+    unlockLevel: 26,
+  },
+  {
+    id: 'sunflower_bouquet',
+    name: '向阳花束',
+    description: '花园与生活系列，可以在装扮商店兑换，也可以收集材料制作。',
+    slot: 'hand',
+    rarity: 'common',
+    asset: 'assets/items/sunflower_bouquet.png',
+    unlockLevel: 1,
+  },
+  {
+    id: 'hibiscus_pin',
+    name: '海岛花饰',
+    description: '花园与生活系列，可以在装扮商店兑换，也可以收集材料制作。',
+    slot: 'head',
+    rarity: 'rare',
+    asset: 'assets/items/hibiscus_pin.png',
+    unlockLevel: 3,
+  },
+  {
+    id: 'fishing_rod',
+    name: '悠闲钓竿',
+    description: '花园与生活系列，可以在装扮商店兑换，也可以收集材料制作。',
+    slot: 'hand',
+    rarity: 'rare',
+    asset: 'assets/items/fishing_rod.png',
+    unlockLevel: 5,
+  },
+  {
+    id: 'star_telescope',
+    name: '观星望远镜',
+    description: '花园与生活系列，可以在装扮商店兑换，也可以收集材料制作。',
+    slot: 'hand',
+    rarity: 'epic',
+    asset: 'assets/items/star_telescope.png',
+    unlockLevel: 8,
+  },
+  {
+    id: 'trail_compass',
+    name: '远行指南针',
+    description: '花园与生活系列，可以在装扮商店兑换。',
+    slot: 'neck',
+    rarity: 'rare',
+    asset: 'assets/items/trail_compass.png',
+    unlockLevel: 4,
+  },
+  {
+    id: 'herb_sprig',
+    name: '薄荷枝',
+    description: '花园与生活系列，可以在装扮商店兑换。',
+    slot: 'hand',
+    rarity: 'common',
+    asset: 'assets/items/herb_sprig.png',
+    unlockLevel: 1,
   },
 ] as const;
 

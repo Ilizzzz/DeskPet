@@ -1,3 +1,4 @@
+import { TravelJournal } from '../../features/community/TravelJournal';
 import { GROWTH_RULES } from '../../data/catalogs/growth';
 import { UI_ICONS } from '../../data/catalogs/appearance';
 import { nextUnlocks } from '../../data/catalogs/unlocks';
@@ -23,6 +24,7 @@ export function GrowthPanel({ data }: { data: StatisticsSnapshot }) {
 
   return (
     <>
+      <TravelJournal />
       <section className="content-card growth-hero-card" aria-label="当前等级">
         <div
           className="level-ring"

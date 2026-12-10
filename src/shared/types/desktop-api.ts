@@ -1,3 +1,5 @@
+import type { LifeSnapshot, LifeResult, HabitSnapshot } from './life';
+import type { CommunitySnapshot, CommunityResult, HomeTheme } from './community';
 import type { Note, NoteChange } from './note';
 import type { FocusSnapshot } from './focus';
 import type { Appearance, AppearanceChange } from './appearance';
@@ -13,10 +15,23 @@ import type { Countdown } from './countdown';
 import type { Todo, TodoChange } from './todo';
 import type { WaterSettings, WaterSnapshot } from './water';
 import type { AppInstallInfo, UninstallStatus } from './app-install';
-import type { PetActivityEvent } from './economy';
+import type { PetActivityEvent, GachaOutcome } from './economy';
+import type { AdventureClaim, AdventureSnapshot } from './adventure';
 
 /** 渲染进程可用的最小化平台能力集合，全部经 Preload 的 contextBridge 暴露。 */
 export interface DesktopApi {
+  getLife(): Promise<LifeSnapshot>;
+  plantCrop(plot: number, crop: string): Promise<LifeResult>;
+  waterCrop(plot: number): Promise<LifeResult>;
+  harvestCrop(plot: number): Promise<LifeResult>;
+  startFishing(): Promise<LifeResult>;
+  catchFish(): Promise<LifeResult>;
+  craftLifeItem(id: string): Promise<LifeResult>;
+  claimDailyQuest(id: string): Promise<LifeResult>;
+  getHabits(): Promise<HabitSnapshot>;
+  createHabit(title: string): Promise<HabitSnapshot>;
+  markHabit(id: number, done: boolean): Promise<HabitSnapshot>;
+  deleteHabit(id: number): Promise<HabitSnapshot>;
   readonly platform: NodeJS.Platform;
   openDashboard(): Promise<void>;
   listNotes(): Promise<Note[]>;
@@ -37,6 +52,19 @@ export interface DesktopApi {
   dismantleItem(itemId: string, allowLast?: boolean): Promise<Appearance>;
   convertFragments(amount: number): Promise<Appearance>;
   setWishlist(itemId: string | null): Promise<Appearance>;
+  /** 扭蛋机：消耗星星币随机获得一件装扮，重复装扮折算星光碎片。 */
+  drawGacha(): Promise<GachaOutcome>;
+  /** 春日部探险：派遣伙伴外出，限时归来后领取星星币、碎片或专属宝藏。 */
+  travelCommunity(region: string): Promise<CommunitySnapshot>;
+  collectCommunity(placeId: string): Promise<CommunityResult>;
+  getCommunity(): Promise<CommunitySnapshot>;
+  moveCommunity(x: number, y: number): Promise<CommunitySnapshot>;
+  visitCommunity(placeId: string): Promise<CommunityResult>;
+  claimCommunity(kind: 'daily' | 'pioneer' | 'traveler'): Promise<CommunityResult>;
+  decorateCommunity(theme: HomeTheme): Promise<CommunitySnapshot>;
+  getAdventure(): Promise<AdventureSnapshot>;
+  startAdventure(characterId: string): Promise<AdventureSnapshot>;
+  claimAdventure(): Promise<AdventureClaim>;
   listTools(): Promise<ToolState[]>;
   setToolEnabled(id: ToolId, enabled: boolean): Promise<ToolState[]>;
   getSedentary(): Promise<SedentarySnapshot>;

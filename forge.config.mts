@@ -37,6 +37,8 @@ const config: ForgeConfig = {
   makers: [
     new MakerSquirrel({
       setupIcon: 'build/icon.ico',
+      // Squirrel 安装时显示品牌进度动画，避免双击后长时间没有反馈。
+      loadingGif: 'build/loading.gif',
     }),
   ],
   plugins: [

@@ -1,7 +1,7 @@
 import type { AchievementDefinition } from '../../shared/types/achievement';
 
 /**
- * 12 个成就，覆盖输入、专注、等级、收藏、签到和伙伴/场景收集。
+ * 18 个成就，覆盖输入、专注、等级、收藏、签到和伙伴/场景收集；V3 追加 6 个中长期目标。
  *
  * 图标复用 public/assets/icons 下已登记的通用图标，不引入额外素材；
  * 进度与领取状态由 AchievementService 结合数据库计算。
@@ -115,5 +115,102 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     icon: 'assets/icons/app.png',
     condition: { type: 'characters', target: 3 },
     rewards: [{ type: 'coins', amount: 60 }],
+  },
+  // V3：配合蜡笔小新伙伴、四张新场景和新增装扮扩充中长期目标。
+  {
+    id: 'level_50',
+    name: '五十级老友',
+    description: '成长等级达到 50 级。',
+    icon: 'assets/icons/growth.png',
+    condition: { type: 'level', target: 50 },
+    rewards: [{ type: 'coins', amount: 300 }],
+  },
+  {
+    id: 'collect_20',
+    name: '衣柜管理员',
+    description: '曾获得 20 种不同的装扮。',
+    icon: 'assets/icons/appearance.png',
+    condition: { type: 'uniqueItems', target: 20 },
+    rewards: [{ type: 'coins', amount: 150 }],
+  },
+  {
+    id: 'scene_6',
+    name: '场景收藏家',
+    description: '拥有 6 个场景。',
+    icon: 'assets/icons/home.png',
+    condition: { type: 'scenes', target: 6 },
+    rewards: [{ type: 'coins', amount: 200 }],
+  },
+  {
+    id: 'character_5',
+    name: '伙伴满堂',
+    description: '拥有 5 个角色。',
+    icon: 'assets/icons/app.png',
+    condition: { type: 'characters', target: 5 },
+    rewards: [{ type: 'coins', amount: 200 }],
+  },
+  {
+    id: 'focus_60',
+    name: '专注传说',
+    description: '完成 60 次专注。',
+    icon: 'assets/icons/focus.png',
+    condition: { type: 'focusSessions', target: 60 },
+    rewards: [{ type: 'coins', amount: 200 }],
+  },
+  {
+    id: 'checkin_30',
+    name: '月度签到',
+    description: '连续签到 30 天。',
+    icon: 'assets/icons/checkin.png',
+    condition: { type: 'checkinStreak', target: 30 },
+    rewards: [{ type: 'coins', amount: 300 }],
+  },
+  {
+    id: 'first_harvest',
+    name: '第一次花开',
+    description: '收获 1 块菜地',
+    icon: 'assets/icons/achievement.png',
+    condition: { type: 'harvests', target: 1 },
+    rewards: [{ type: 'coins', amount: 30 }],
+  },
+  {
+    id: 'garden_master',
+    name: '花园守护者',
+    description: '累计收获 30 块菜地',
+    icon: 'assets/icons/achievement.png',
+    condition: { type: 'harvests', target: 30 },
+    rewards: [{ type: 'coins', amount: 150 }],
+  },
+  {
+    id: 'first_catch',
+    name: '海港新朋友',
+    description: '完成 1 次垂钓',
+    icon: 'assets/icons/achievement.png',
+    condition: { type: 'catches', target: 1 },
+    rewards: [{ type: 'coins', amount: 30 }],
+  },
+  {
+    id: 'angler',
+    name: '听海的人',
+    description: '完成 30 次垂钓',
+    icon: 'assets/icons/achievement.png',
+    condition: { type: 'catches', target: 30 },
+    rewards: [{ type: 'coins', amount: 150 }],
+  },
+  {
+    id: 'aquarium',
+    name: '星河水族馆',
+    description: '发现全部 6 种鱼',
+    icon: 'assets/icons/achievement.png',
+    condition: { type: 'fishKinds', target: 6 },
+    rewards: [{ type: 'coins', amount: 200 }],
+  },
+  {
+    id: 'habit_week',
+    name: '温柔的坚持',
+    description: '在 7 个不同日子完成习惯',
+    icon: 'assets/icons/achievement.png',
+    condition: { type: 'habitDays', target: 7 },
+    rewards: [{ type: 'coins', amount: 100 }],
   },
 ];

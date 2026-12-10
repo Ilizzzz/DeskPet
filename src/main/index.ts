@@ -19,7 +19,9 @@ import started from 'electron-squirrel-startup';
 import { readPosition, restorePosition, shiftForWindowResize } from './window-position';
 import { TRAY_ICON } from './tray-icon';
 import { isInsidePet } from './pet-hit-test';
-import { resolveInstallInfo } from './install-info';
+import { logInputFailure } from './diagnostics';
+import { currentInstallInfo, scheduleRemoval } from './uninstall';
+import { notifyFocusComplete, notifySedentaryDue } from './notifications';
 import { InputMonitor } from '../services/input-monitor/input-monitor';
 import { StatisticsStore } from '../services/statistics/statistics-store';
 import type { DailyStatistics } from '../shared/types/statistics';
@@ -135,72 +137,6 @@ function applyLaunchAtLogin(enabled: boolean): void {
   app.setLoginItemSettings({ openAtLogin: enabled, path: process.execPath });
 }
 
-/**
- * 记录监听失败时的诊断信息，方便远程支持。
- *
- * 只写平台、架构、资源路径和错误栈，不记录任何按键内容。
- */
-function logInputFailure(error: unknown): string {
-  const file = path.join(app.getPath('userData'), 'input-diagnostics.log');
-  try {
-    const header = [
-      `time=${new Date().toISOString()}`,
-      `version=${app.getVersion()}`,
-      `platform=${process.platform}`,
-      `arch=${process.arch}`,
-      `packaged=${app.isPackaged}`,
-      `resources=${process.resourcesPath}`,
-      `userData=${app.getPath('userData')}`,
-    ].join('\n');
-    const detail = error instanceof Error ? (error.stack ?? error.message) : String(error);
-    fs.appendFileSync(file, `${header}\nerror=${detail}\n\n`, 'utf8');
-  } catch (logError) {
-    console.error('无法写入监听诊断日志。', logError);
-  }
-  return file;
-}
-
-/**
- * 卸载后清理残留：Squirrel 的 Update.exe 会删除程序主体，但可能留下 Update.exe 和
- * `.dead` 目录；这里在应用退出后用独立进程重试删除，避免“卸载完还留一个文件夹”。
- * 只在用户确认卸载后调用，路径均来自主进程自身解析结果。
- */
-function scheduleRemoval(paths: string[]): void {
-  if (paths.length === 0) return;
-  const list = paths.map((target) => `'${target.replaceAll("'", "''")}'`).join(', ');
-  const script = [
-    'Start-Sleep -Seconds 5',
-    `$paths = @(${list})`,
-    'for ($attempt = 0; $attempt -lt 30; $attempt++) {',
-    '  $remaining = @($paths | Where-Object { Test-Path -LiteralPath $_ })',
-    '  if ($remaining.Count -eq 0) { break }',
-    '  foreach ($path in $remaining) {',
-    '    try { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop } catch {}',
-    '  }',
-    '  Start-Sleep -Seconds 1',
-    '}',
-  ].join('; ');
-  try {
-    const child = spawn(
-      'powershell.exe',
-      [
-        '-NoProfile',
-        '-NonInteractive',
-        '-WindowStyle',
-        'Hidden',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-Command',
-        script,
-      ],
-      { detached: true, stdio: 'ignore', windowsHide: true },
-    );
-    child.unref();
-  } catch (error) {
-    console.error('无法启动卸载清理进程。', error);
-  }
-}
-
 async function setInputEnabled(enabled: boolean, interactive = true): Promise<void> {
   if (enabled && !inputPreferences.consentGiven) {
     const response = dialog.showMessageBoxSync({
@@ -255,16 +191,6 @@ async function setInputEnabled(enabled: boolean, interactive = true): Promise<vo
 
 function positionPath(): string {
   return path.join(app.getPath('userData'), 'window-position.json');
-}
-
-/** 读取当前安装形态；Squirrel 安装版才有 Update.exe。 */
-function currentInstallInfo() {
-  return resolveInstallInfo({
-    isPackaged: app.isPackaged,
-    executablePath: process.execPath,
-    version: app.getVersion(),
-    userDataPath: app.getPath('userData'),
-  });
 }
 
 /** 卸载前按用户选择清除本地数据；只清理业务数据，不删除正在使用的数据库文件。 */
@@ -362,8 +288,16 @@ function beginPetDrag(): void {
       sendPetPlacement();
     }
     const [currentX, currentY] = petWindow.getPosition();
-    if (currentX !== step.position.x || currentY !== step.position.y)
-      petWindow.setPosition(Math.round(step.position.x), Math.round(step.position.y));
+    if (currentX !== step.position.x || currentY !== step.position.y) {
+      // 显式带上窗口尺寸，避免 Windows 在 125%/150% 缩放下把移动误判为拉伸而逐帧变大。
+      const size = petWindowSize();
+      petWindow.setBounds({
+        x: Math.round(step.position.x),
+        y: Math.round(step.position.y),
+        width: size.width,
+        height: size.height,
+      });
+    }
   }, 8);
 }
 function endPetDrag(): void {
@@ -834,27 +768,8 @@ function registerStatisticsIpc(): void {
     statisticsStore!.notes.get(args[0]);
     createNoteWindow(args[0] as number);
   });
-  const focusTick = () => {
-    if (statisticsStore?.completeFocusIfDue() && Notification.isSupported()) {
-      const focus = statisticsStore.focus.get();
-      new Notification({
-        title: 'DeskPet',
-        body: focus.kind === 'focus' ? '专注时间结束，休息一下吧。' : '休息时间结束。',
-        silent: !focus.soundEnabled,
-      }).show();
-    }
-  };
-  const sedentaryTick = () => {
-    if (
-      statisticsStore?.tools.isEnabled('sedentary') &&
-      statisticsStore.sedentary.checkDue() &&
-      Notification.isSupported()
-    )
-      new Notification({
-        title: 'DeskPet 久坐提醒',
-        body: '你已经工作一段时间啦，起来活动一下吧！',
-      }).show();
-  };
+  const focusTick = () => notifyFocusComplete(statisticsStore);
+  const sedentaryTick = () => notifySedentaryDue(statisticsStore);
   const focusService = () => {
     focusTick();
     return statisticsStore!.focus;
@@ -927,6 +842,58 @@ function registerStatisticsIpc(): void {
     verify(event, []);
     statisticsStore!.economy.setWishlist(args[0]);
     return statisticsStore!.appearance.get();
+  });
+  ipcMain.handle('economy:gacha', (event, ...args: unknown[]) => {
+    verify(event, args);
+    const result = statisticsStore!.economy.drawGacha();
+    return { result, appearance: statisticsStore!.appearance.get() };
+  });
+  ipcMain.handle('community:travel', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的旅行请求');
+    return statisticsStore!.community.travel(args[0]);
+  });
+  ipcMain.handle('community:collect', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的收藏请求');
+    return statisticsStore!.community.collect(args[0]);
+  });
+  ipcMain.handle('community:get', (event, ...args: unknown[]) => {
+    verify(event, args);
+    return statisticsStore!.community.getSnapshot();
+  });
+  ipcMain.handle('community:move', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 2) throw new Error('无效的移动请求');
+    return statisticsStore!.community.move(args[0], args[1]);
+  });
+  ipcMain.handle('community:visit', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的拜访请求');
+    return statisticsStore!.community.visit(args[0]);
+  });
+  ipcMain.handle('community:claim', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的奖励请求');
+    return statisticsStore!.community.claim(args[0]);
+  });
+  ipcMain.handle('community:decorate', (event, ...args: unknown[]) => {
+    verify(event, []);
+    if (args.length !== 1) throw new Error('无效的小屋请求');
+    return statisticsStore!.community.decorate(args[0]);
+  });
+  ipcMain.handle('adventure:get', (event, ...args: unknown[]) => {
+    verify(event, args);
+    return statisticsStore!.adventure.getSnapshot();
+  });
+  ipcMain.handle('adventure:start', (event, ...args: unknown[]) => {
+    if (args.length !== 1) throw new Error('无效的探险请求');
+    verify(event, []);
+    return statisticsStore!.adventure.start(args[0]);
+  });
+  ipcMain.handle('adventure:claim', (event, ...args: unknown[]) => {
+    verify(event, args);
+    return statisticsStore!.adventure.claim();
   });
   ipcMain.handle('tools:list', (event, ...args: unknown[]) => {
     verify(event, args);

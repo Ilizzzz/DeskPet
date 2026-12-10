@@ -91,4 +91,43 @@ describe('Version 2 inventory economy', () => {
     ).toMatchObject({ quantity: 1 });
     db.close();
   });
+
+  it('draws a new outfit from the gacha machine and charges 100 coins', () => {
+    const db = database();
+    const result = new EconomyService(db).drawGacha(400, () => 0);
+    expect(result).toMatchObject({ itemId: 'flower_crown', duplicate: false, fragmentsAwarded: 0 });
+    expect(wallet(db)).toMatchObject({ balance: 900, fragments: 5 });
+    expect(
+      db.prepare("SELECT quantity FROM inventory WHERE item_id = 'flower_crown'").get(),
+    ).toMatchObject({ quantity: 1 });
+    expect(db.prepare('SELECT kind, amount FROM economy_transactions').get()).toMatchObject({
+      kind: 'gacha',
+      amount: -100,
+    });
+    db.close();
+  });
+
+  it('turns a duplicate gacha draw into star fragments', () => {
+    const db = database();
+    db.exec("INSERT INTO inventory VALUES('flower_crown', 1)");
+    const result = new EconomyService(db).drawGacha(400, () => 0);
+    expect(result).toMatchObject({ duplicate: true, fragmentsAwarded: 5 });
+    expect(wallet(db)).toMatchObject({ balance: 900, fragments: 10 });
+    expect(
+      db.prepare("SELECT quantity FROM inventory WHERE item_id = 'flower_crown'").get(),
+    ).toMatchObject({ quantity: 1 });
+    expect(db.prepare('SELECT kind, amount FROM economy_transactions').get()).toMatchObject({
+      kind: 'gacha',
+      amount: -100,
+    });
+    db.close();
+  });
+
+  it('refuses a gacha draw without enough coins', () => {
+    const db = database(99, 0);
+    expect(() => new EconomyService(db).drawGacha(400, () => 0)).toThrow('星星币不足');
+    expect(wallet(db)).toMatchObject({ balance: 99, fragments: 0 });
+    expect(db.prepare('SELECT COUNT(*) AS count FROM inventory').get()).toMatchObject({ count: 0 });
+    db.close();
+  });
 });

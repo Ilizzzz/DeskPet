@@ -1,17 +1,25 @@
+import { LifePanel } from '../../features/life/LifePanel';
 import { useEffect, useState } from 'react';
 import { ITEMS, UI_ICONS, itemById } from '../../data/catalogs/appearance';
 import {
   DROP_POOL,
   FRAGMENT_TO_COINS_RATE,
+  GACHA_COST,
+  GACHA_DUPLICATE_FRAGMENTS,
+  GACHA_RARITY_WEIGHTS,
   ITEM_ECONOMY,
   itemEconomy,
 } from '../../data/catalogs/economy';
-import { ITEM_SLOTS, RARITY_LABELS } from '../../shared/types/appearance';
+import { ITEM_SLOTS, SLOT_LABELS, RARITY_LABELS } from '../../shared/types/appearance';
+import type { GachaResult } from '../../shared/types/economy';
 import { loadAppearance, publishAppearance, useAppearance } from './appearance-store';
 import { CatalogIcon } from './CatalogIcon';
 import { CollectionPanel } from './CollectionPanel';
 
 export function InventoryPanel() {
+  const [query, setQuery] = useState('');
+  const [slot, setSlot] = useState('all');
+  const [affordable, setAffordable] = useState(false);
   const appearance = useAppearance();
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -19,6 +27,7 @@ export function InventoryPanel() {
   const [busyAction, setBusyAction] = useState('');
   const [allowLastDismantle, setAllowLastDismantle] = useState(false);
   const [fragmentAmount, setFragmentAmount] = useState(1);
+  const [gachaResult, setGachaResult] = useState<GachaResult>();
 
   useEffect(() => {
     let active = true;
@@ -117,6 +126,36 @@ export function InventoryPanel() {
     }
   }
 
+  async function drawGacha() {
+    if (!appearance) return;
+    if (appearance.balance < GACHA_COST) {
+      setError(`扭蛋需要 ${GACHA_COST} 星星币，当前余额不足。`);
+      return;
+    }
+    if (
+      !window.confirm(
+        `投入 ${GACHA_COST} 星星币扭一次蛋？重复装扮会折算为 ${GACHA_DUPLICATE_FRAGMENTS} 星光碎片。`,
+      )
+    )
+      return;
+    setBusyAction('gacha');
+    try {
+      const outcome = await window.desktopApi.drawGacha();
+      publishAppearance(outcome.appearance);
+      setGachaResult(outcome.result);
+      setMessage(
+        outcome.result.duplicate
+          ? `抽到重复的「${outcome.result.name}」，已折算为 ${outcome.result.fragmentsAwarded} 星光碎片。`
+          : `扭蛋开出「${outcome.result.name}」！`,
+      );
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '扭蛋失败。');
+    } finally {
+      setBusyAction('');
+    }
+  }
+
   if (!appearance) {
     return (
       <section className="content-card appearance-panel" aria-busy="true">
@@ -143,11 +182,59 @@ export function InventoryPanel() {
   const dropPercent = Math.floor((progress.keyboardRemainder / progress.keyboardPerDrop) * 100);
   const wishlist = appearance.wishlistItemId ? itemById(appearance.wishlistItemId) : undefined;
   const wishlistEconomy = wishlist ? itemEconomy(wishlist.id) : undefined;
-  const shopItems = ITEMS.filter((item) => !owned.has(item.id));
-  const inventoryItems = appearance.inventory.filter((entry) => entry.quantity > 0);
+  const matches = (item: (typeof ITEMS)[number]) =>
+    (item.name + item.description).includes(query.trim()) && (slot === 'all' || item.slot === slot);
+  const shopItems = ITEMS.filter(
+    (item) =>
+      !owned.has(item.id) &&
+      matches(item) &&
+      (!affordable || (itemEconomy(item.id)?.price ?? Infinity) <= appearance.balance),
+  );
+  const inventoryItems = appearance.inventory.filter(
+    (entry) =>
+      entry.quantity > 0 && ITEMS.some((item) => item.id === entry.itemId && matches(item)),
+  );
 
   return (
     <div className="appearance-panel">
+      <LifePanel
+        workshopOnly
+        onChanged={async () => {
+          await loadAppearance();
+        }}
+      />
+      <section className="content-card filter-bar">
+        <label>
+          搜索装扮{' '}
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="名称或描述"
+          />
+        </label>
+        <label>
+          槽位{' '}
+          <select value={slot} onChange={(e) => setSlot(e.target.value)}>
+            <option value="all">全部槽位</option>
+            {ITEM_SLOTS.map((s) => (
+              <option key={s} value={s}>
+                {SLOT_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={affordable}
+            onChange={(e) => setAffordable(e.target.checked)}
+          />
+          商店只看买得起
+        </label>
+        <small>
+          商店 {shopItems.length} 件 · 背包 {inventoryItems.length} 项
+        </small>
+      </section>
       <section className="content-card" aria-label="掉落进度与钱包">
         <div className="section-heading">
           <div>
@@ -292,6 +379,60 @@ export function InventoryPanel() {
               </article>
             );
           })}
+        </div>
+      </section>
+
+      <section className="content-card gacha-card" aria-label="动感扭蛋机">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">GACHA</span>
+            <h2>动感扭蛋机</h2>
+            <p>
+              每次投入 {GACHA_COST} 星星币，随机获得一件非里程碑装扮；重复装扮会折算为{' '}
+              {GACHA_DUPLICATE_FRAGMENTS} 星光碎片。
+            </p>
+          </div>
+          <span className="privacy-chip">余额 {appearance.balance.toLocaleString()} 星星币</span>
+        </div>
+        <div className="gacha-odds">
+          {(Object.keys(GACHA_RARITY_WEIGHTS) as (keyof typeof GACHA_RARITY_WEIGHTS)[]).map(
+            (rarity) => (
+              <span key={rarity}>
+                {RARITY_LABELS[rarity]} <strong>{GACHA_RARITY_WEIGHTS[rarity]}%</strong>
+              </span>
+            ),
+          )}
+        </div>
+        <p className="gacha-hint">
+          奖池包含全部非里程碑装扮（含「小新-」主题装扮）；抽到已拥有的装扮时，会变成
+          {GACHA_DUPLICATE_FRAGMENTS} 星光碎片，春日部的好运不会落空。
+        </p>
+        {gachaResult && (
+          <div className={gachaResult.duplicate ? 'gacha-result duplicate' : 'gacha-result'}>
+            <CatalogIcon src={itemById(gachaResult.itemId)?.asset} fallback={UI_ICONS.appearance} />
+            <div>
+              <strong>{gachaResult.name}</strong>
+              <small>
+                {RARITY_LABELS[gachaResult.rarity]}
+                {gachaResult.duplicate
+                  ? ` · 重复装扮，折算 ${gachaResult.fragmentsAwarded} 星光碎片`
+                  : ' · 新装扮已放入背包'}
+              </small>
+            </div>
+          </div>
+        )}
+        <div className="card-actions">
+          <button
+            className="secondary-button"
+            disabled={busyAction !== '' || appearance.balance < GACHA_COST}
+            onClick={() => void drawGacha()}
+          >
+            {busyAction === 'gacha'
+              ? '扭蛋转动中…'
+              : appearance.balance < GACHA_COST
+                ? `需要 ${GACHA_COST} 星星币`
+                : `扭一次 · ${GACHA_COST} 星星币`}
+          </button>
         </div>
       </section>
 

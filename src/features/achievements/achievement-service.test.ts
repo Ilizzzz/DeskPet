@@ -1,3 +1,4 @@
+import { LIFE_SCHEMA } from '../life/life-schema';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { AchievementService } from './achievement-service';
@@ -16,6 +17,7 @@ function database(): DatabaseSync {
     CREATE TABLE achievements(id TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL);
     CREATE TABLE wallet(id INTEGER PRIMARY KEY CHECK(id = 1), balance INTEGER NOT NULL, fragments INTEGER NOT NULL DEFAULT 0);
     INSERT INTO wallet VALUES(1, 0, 0);`);
+  db.exec(LIFE_SCHEMA);
   return db;
 }
 
@@ -30,7 +32,7 @@ describe('achievements', () => {
   it('lists all achievements with zero progress for a fresh account', () => {
     const db = database();
     const list = new AchievementService(db).list();
-    expect(list).toHaveLength(12);
+    expect(list).toHaveLength(24);
     expect(list.every((entry) => !entry.claimed && !entry.claimable)).toBe(true);
     expect(list.find((entry) => entry.id === 'typist')).toMatchObject({
       progress: 0,

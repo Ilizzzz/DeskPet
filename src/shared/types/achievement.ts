@@ -9,7 +9,8 @@ export type AchievementCondition =
   | { type: 'uniqueItems'; target: number }
   | { type: 'checkinStreak'; target: number }
   | { type: 'scenes'; target: number }
-  | { type: 'characters'; target: number };
+  | { type: 'characters'; target: number }
+  | { type: 'harvests' | 'catches' | 'fishKinds' | 'habitDays'; target: number };
 
 export interface AchievementDefinition {
   id: string;

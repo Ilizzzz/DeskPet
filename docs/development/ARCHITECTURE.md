@@ -3,6 +3,7 @@
 ## 进程边界
 
 - `src/main`：Electron 生命周期、窗口、托盘、原生监听、通知、文件、数据库入口和 IPC。
+- `src/main/ipc`：按域拆分的 IPC 注册模块（`features`、`app`、`reporting`），只做来源校验与参数检查。
 - `src/preload`：通过 `contextBridge` 暴露 `DesktopApi`，不暴露 `ipcRenderer`。
 - `src/renderer`：桌宠、控制中心和工具窗口，不直接访问 Node 或 Electron。
 - `src/shared`：主进程和渲染进程均可使用的纯类型、常量与纯函数。
@@ -21,10 +22,10 @@
 
 ## 数据库
 
-`StatisticsStore` 使用 Node 内置 SQLite，当前 `user_version = 21`。
+`StatisticsStore` 使用 Node 内置 SQLite，当前 `user_version = 26`。
 
 打开旧数据库时，迁移开始前先通过 SQLite `VACUUM INTO` 生成一致性备份
-`statistics.pre-v21.sqlite`；已有备份不会被后续启动覆盖。
+`statistics.pre-v26.sqlite`；已有备份不会被后续启动覆盖。
 
 - v1–v14：统计、成长、钱包、基础外观和工具基础数据。
 - v15：五槽位外观、碎片、签到、成就和扩展工具。
@@ -34,6 +35,11 @@
 - v19：社区位置、每日拜访与唯一奖励键；奖励、钱包和流水同事务写入。
 - v20：社区区域字段和旅行纪念卡表；跨地图拜访校验区域与距离，原探索家奖励仍只检查小镇六处。
 - v21：生活玩法（菜地、作物、垂钓、材料、每日委托）与习惯数据；见 `src/features/life/life-schema.ts`。
+- v22：`community_memory` 与 `community_actions`；记录上次动作、按日动作，供居民记忆与委托判定。
+- v23：`community_purchases`；集市每日货架限购，购买扣币与材料入账同事务。
+- v24：`community_fog` 与 `community_meetings`；森林迷雾点亮与街头偶遇的每日唯一奖励。
+- v25：`community_story`；三幕主线的领取状态，进度由既有数据推导，不另存行为日志。
+- v26：`community_home_items`；小屋三个位置的家具选择。
 
 输入统计、经验、掉落、库存和等级奖励在同一事务结算。外观微调通过 `AppearanceService`
 校验，只允许修改当前伙伴正在佩戴的有效装扮；默认值会删除覆盖记录。
@@ -73,7 +79,15 @@
 
 ## 社区
 
-`src/features/community` 提供独立 UI、像素美术组件与数据库服务；`src/data/catalogs/community.ts` 提供地点、碰撞与 BFS 寻路纯逻辑。IPC 仅允许控制中心主框架调用固定的读取、移动、拜访、领奖与主题设置接口。奖励由主进程校验位置、访问进度和唯一领取键。
+`src/features/community` 提供独立 UI、像素美术组件与数据库服务；`src/data/catalogs/community.ts` 提供地点、专属动作、台词分档、委托与货架、街头偶遇、迷雾范围和三幕主线，全部是可测试的纯函数。
+
+地点目录是唯一内容来源：每个地点声明 `verb`、`actions`、四档台词（`stranger` / `familiar` / `old` / `night`）、内景家具 `art` 标识与老朋友礼物。内景图形由 `FurnitureArt` 按 `art` 取图，不再由数组下标决定，避免所有房间共用同一组位图。
+
+`CommunityService.act()` 在一次事务里完成扣费、当日首次发奖、写入 `community_actions` 与 `community_memory`；发奖键为 `act:地点:动作:日期`，重启或重复调用都不会重复发放。`meet()`、`buy()`、`claimGift()`、`claimStory()` 各有独立唯一键，规则同样落在主进程。
+
+IPC 仅允许控制中心主框架调用固定的读取、移动、拜访、动作、领奖、购买、偶遇、主线与布置接口，参数数量由主进程校验，业务校验在服务层。
+
+森林迷雾只对当前区域返回已点亮格；海港垂钓复用 `src/features/life` 的鱼种、等待与日上限，社区不另存一套钓鱼数据。
 
 ## 生活与习惯
 

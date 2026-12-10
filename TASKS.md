@@ -4,9 +4,91 @@
 
 ## 当前任务
 
-TASK-026 已完成：文档版本对齐与主进程职责拆分；跨系统干净环境人工验收仍见文末。
+6.0「邻里时代」已完成（TASK-027 – TASK-031）：12 处地点各有专属动作与四档台词，居民会
+记住上次动作，熟悉 3 天有熟人价、7 天送礼物，每日委托与集市形成收支闭环，森林迷雾、
+海港垂钓、街头偶遇、三幕主线与小屋布置全部落地，数据库 v21 → v26。
+
+下一步只有人工验收，不再新增功能。
+
+### TASK-027：6.0-1 社区数据底座与专属动作（v22）已完成
+
+- [x] `CommunityPlace` 扩展 `verb`、`actions`、四档台词与内景家具目录；台词按
+      「初识 / 熟悉 / 老朋友」×「白天 / 夜晚」分档，不再固定 2 条循环。
+- [x] 内景家具改为数据驱动：按 `art` 关键字从有限图形集中取图，不再由数组下标决定
+      （原 12 间房共用同一组 3 张 SVG，是「大同小异」的直接原因）。
+- [x] 每个地点提供 1 个主专属动作 + 2 个环境互动；主动作当日首次产出 8 星星币，写入
+      `economy_transactions`，与钱包同事务；唯一键保证重启不重复发放。
+- [x] v22 追加 `community_memory`（上次动作、日期、次数）与 `community_actions`
+      （按日记录已做动作）；NPC 下次开口先提上次做过的事，无记忆时不提。
+- [x] 每日委托池化：按日期确定性抽取 3 条（地点 + 动作约束），替换固定的「拜访 3 处」；
+      领奖沿用 `community_rewards` 唯一键，奖励 60 → 90，跨日与重复领取有测试。
+
+### TASK-028：6.0-2 关系出口与社区经济（v23）已完成
+
+- [x] 熟悉 3 天起该地点主动作收益 +50%；熟悉 7 天赠送专属礼物，走统一奖励入口进入背包，
+      每处唯一一次，主进程校验天数与领取状态。
+- [x] 潮汐集市每日三件货架成为星星币消耗口，价格与货品按日期确定性生成，每天每件限购一次；
+      扣币与材料入账在同一事务内完成。
+- [x] v23 追加 `community_purchases`，社区收支全部进入统一流水。
+- [x] 测试覆盖熟人价、礼物唯一性、货架限购、余额不足与跨区域购买拒绝。
+
+### TASK-029：6.0-3 区域异构与街道偶遇（v24）已完成
+
+- [x] 森林迷雾点亮：以玩家为中心 3×3 写入 `community_fog`，未走过地块在界面上遮盖，
+      跨区域与重启后保持。
+- [x] 海港垂钓复用 5.0 的 `startFishing` / `catchFish`，社区不另存鱼种与日上限，
+      控制中心海港页提供抛竿与收竿。
+- [x] 街道路网按小时段出现居民，夜间 22 点后清空；每日首位偶遇发放 5 星星币，唯一键防刷。
+- [x] 测试覆盖各区域街角可通行、迷雾范围与持久化、偶遇距离与每日唯一。
+
+### TASK-030：6.0-4 三幕社区叙事（v25）已完成
+
+- [x] 三幕主线「给天文台修一颗星」：拜访 3 处 → 3 张纪念卡 → 12 次地点动作。
+- [x] 进度由既有数据推导，领取状态存 `community_story`；未解锁的幕在界面置灰。
+- [x] 每幕奖励 150 / 200 / 300 星星币，逐幕解锁、重复领取与跳幕都有测试。
+
+### TASK-031：6.0-5 小屋布置与 6.0.0 发布（v26）已完成
+
+- [x] 小屋三个位置可更换家具图形，复用 `FurnitureArt` 图形集，不新增美术资源；v26 追加
+      `community_home_items`，位置与图形都由主进程校验。
+- [x] 版本号 5.0.0 → 6.0.0；`DeskPet.md`、`ARCHITECTURE.md`、`README.md`、
+      `RELEASE_NOTES.md`、`KNOWN_ISSUES.md`、`ECONOMY_BALANCE.md` 同步到当前实现。
+- [x] typecheck、ESLint、Prettier、141 项 Vitest（含真实存档升级）、`validate:assets`
+      （87 个资源）全部通过。
+- [x] 用本机真实 v21 存档副本跑通 v26 迁移：等级、钱包、库存数量保持一致，七张新表
+      全部建立，`statistics.pre-v26.sqlite` 快照生成；验证脚本 `real-profile.test.ts` 在
+      没有用户库时自动跳过。
+- [x] 打包：退出运行中的 5.0 实例后 `npm run package` 成功；`app.asar` 含
+      `uiohook-napi` 与 `node-gyp-build`，原生 `.node` 已在 `app.asar.unpacked` 解包。
+- [x] 项目外冒烟：复制到 `%TEMP%` 运行 `DeskPet.exe --input-hook-smoke-test`，退出码 0。
+- [x] 出包：`npm run make` 生成 Squirrel 安装包；`DeskPet-6.0.0 Setup.exe`（152.4 MB）、
+      `DeskPet-6.0.0-win32-x64.zip`（154.9 MB）、`deskpet-6.0.0-full.nupkg` 与
+      `DeskPet-6.0.0-SHA256.txt` 已放入 `release/`。`release/` 中 5.0 的三个旧文件暂未删除。
+- [ ] 控制中心实际视觉检查与 Windows 干净环境安装、升级、卸载仍需人工执行，见文末清单；
+      自动化通过不等于桌面行为已验证。
+- [ ] 环境问题：`out/DeskPet-win32-x64`（5.0 产物）目录被系统拒绝重命名与递归删除，
+      本次产物临时输出到 `node_modules/.cache/build-out`；需在资源管理器中手动删除该旧目录，
+      之后 `npm run package` 才会回到默认 `out/` 布局。
 
 ## 最近完成
+
+### TASK-033：云存档最小闭环（联机第一步）
+
+- [x] 开通 WorkBuddy 云服务应用（`wbapp_J9M48ndCBc29JEkfoNiMQD`，域名 `deskpet-online`）。实测 Electron 在 `file://`（打包后）与 `http://localhost`（开发）两种 Origin 下都能读写云数据库，`isSecureContext`、`crypto.subtle`、`localStorage` 均可用。
+- [x] 云端建 `accounts`、`sessions`、`pet_saves`、`pet_profiles`、`friendships` 五表，密码用 pgcrypto 的 `crypt` / `gen_salt('bf')` 哈希；五张表对 `anon` / `authenticated` 全部 REVOKE，客户端只能调用 `pet_*` 函数，实测直读 `accounts` 与 `pet_saves` 均返回 401。
+- [x] 主进程新增 `src/main/ipc/online.ts`：`online:export-archive` 用 `VACUUM INTO` 导一致性快照后 gzip + base64；`online:import-archive` 校验魔数、SQLite 文件头与 `integrity_check` 再整份替换，原存档备份为 `pre-cloud-*`。
+- [x] 渲染进程新增 `src/renderer/online/`（SDK 客户端 + 设置页「云存档」区块），账号密码注册与登录，登录态存 `localStorage` 免去每次重登。
+- [x] 存档往返实测：860 KB → 131 KB（6.6×），SHA-256 一致，版本 21 / 47 表 / Lv.24 经验 1230 全部保持。
+- [x] typecheck、ESLint、Prettier 与 141 项 Vitest 全部通过；`src/preload/index.test.ts` 的 API 快照补入 `exportArchive` / `importArchive`。
+- [ ] 未做：好友申请与访客视图（`friendships` 表已建但无界面）、真实 UI 点击验收、打包后端到端手测。
+
+### TASK-032：文档数量校正与 IPC 按域拆分（代码质量）
+
+- [x] 按目录源码校正文档数量：装扮 38 → 44、地毯 19 → 15（另含透明模式）、工具 9 → 10，并补上习惯花园工具条目。
+- [x] 删除 `DeskPet.md` 末尾编号重复的「5.0 花园与生活」，内容并入 §2.7，章节恢复 1–9 连续。
+- [x] 从 `src/main/index.ts` 拆出 `src/main/ipc/app.ts`（安装信息、打开目录、卸载）与 `src/main/ipc/reporting.ts`（今日总结、统计查询/清除/导出），入口 1213 → 1128 行。
+- [x] 拆分后 80 个 IPC 通道仍全部唯一，`src/main` 5 个测试文件 19 项通过；改动文件 ESLint 与格式检查通过。
+- [x] 全量 typecheck 与 preload 测试当前被 6.0 社区改动占据，未在本轮收尾，待该分支完成后统一跑。
 
 ### TASK-026：文档对齐与主进程拆分（代码质量）
 

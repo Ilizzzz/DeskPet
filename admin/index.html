@@ -226,6 +226,49 @@
         color: var(--subtle);
         font-size: 13px;
       }
+      .detail {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        padding: 18px;
+        margin-bottom: 18px;
+      }
+      .detail-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .detail-head h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .detail .sub {
+        margin: 2px 0 14px;
+        font-size: 12px;
+        color: var(--subtle);
+      }
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+        gap: 12px 16px;
+        margin-bottom: 16px;
+      }
+      .detail-grid span {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .detail-grid strong {
+        font-size: 15px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+      button.mini {
+        padding: 3px 10px;
+        font-size: 12px;
+      }
       .note-row td {
         white-space: normal;
       }
@@ -308,7 +351,9 @@
           <div class="login-wrap">
             <div class="card">
               <h2>登录管理后台</h2>
-              <p class="hint">只读视图，可以查看账号、存档与留言，不能修改数据。</p>
+              <p class="hint">
+                只读视图。这里只显示在 DeskPet 客户端上传过存档的账号；没上传过的数据只存在于那台电脑本机。
+              </p>
               <form id="loginForm">
                 <label><span>管理员账号</span><input id="username" value="admin" autocomplete="username" /></label>
                 <label><span>密码</span><input id="password" type="password" autocomplete="current-password" /></label>
@@ -383,7 +428,7 @@
             ${
               accounts.length
                 ? `<table>
-                    <thead><tr><th>用户名</th><th>昵称</th><th>等级</th><th>存档</th><th>注册时间</th><th>最后更新</th></tr></thead>
+                    <thead><tr><th>用户名</th><th>昵称</th><th>等级</th><th>存档</th><th>注册时间</th><th>最后更新</th><th></th></tr></thead>
                     <tbody>${accounts
                       .map(
                         (a) => `<tr>
@@ -393,13 +438,16 @@
                           <td class="num">${formatBytes(a.save_bytes)}</td>
                           <td class="num">${formatTime(a.created_at)}</td>
                           <td class="num">${formatTime(a.updated_at)}</td>
+                          <td><button class="ghost mini" data-user="${escapeHtml(a.username)}">详情</button></td>
                         </tr>`,
                       )
                       .join('')}</tbody>
                   </table>`
-                : '<div class="empty">还没有注册账号</div>'
+                : '<div class="empty">还没有账号上传过存档。<br />打开 DeskPet → 设置 → 云存档，注册并上传后这里就会出现。</div>'
             }
           </div>
+
+          <div id="detailArea"></div>
 
           <div class="panel">
             <div class="panel-head"><h3>最近留言</h3><span>最新 ${notes.length} 条</span></div>
@@ -435,10 +483,103 @@
           token = null;
           renderLogin('已退出登录');
         });
+
+        // 详情按钮由 innerHTML 重建，所以在容器上做一次委托即可。
+        if (view.dataset.bound !== '1') {
+          view.dataset.bound = '1';
+          view.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-user]');
+            if (button) void loadDetail(button.dataset.user);
+          });
+        }
       }
 
       function statCard(label, value) {
         return `<div class="stat"><div class="k">${escapeHtml(label)}</div><div class="v">${escapeHtml(value === undefined || value === null ? '—' : value)}</div></div>`;
+      }
+
+      async function loadDetail(username) {
+        const area = document.getElementById('detailArea');
+        if (!area) return;
+        area.innerHTML = '<div class="detail"><div class="empty">正在解析存档…</div></div>';
+        try {
+          const data = await api('/api/account?username=' + encodeURIComponent(username), {
+            headers: { 'x-session-token': token },
+          });
+          if (!data.ok) {
+            area.innerHTML =
+              '<div class="detail"><div class="empty">读取失败：' +
+              escapeHtml(ERROR_TEXT[data.error] || data.error) +
+              '</div></div>';
+            return;
+          }
+          renderDetail(data);
+        } catch (error) {
+          area.innerHTML =
+            '<div class="detail"><div class="empty">读取失败：' +
+            escapeHtml(error.message) +
+            '</div></div>';
+        }
+      }
+
+      function miniStat(label, value) {
+        return `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+      }
+
+      function renderDetail(data) {
+        const area = document.getElementById('detailArea');
+        if (!area) return;
+        const account = data.account;
+        const summary = data.summary;
+        const head = `<div class="detail-head">
+            <h3>${escapeHtml(account.nickname)} <span class="who">@${escapeHtml(account.username)}</span></h3>
+            <button class="ghost mini" id="closeDetail">收起</button>
+          </div>
+          <p class="sub">注册于 ${formatTime(account.registeredAt)}${account.savedAt ? ' · 存档更新于 ' + formatTime(account.savedAt) : ''}</p>`;
+
+        if (!summary) {
+          area.innerHTML = `<div class="detail">${head}<div class="empty">${
+            data.summaryError
+              ? '存档解析失败：' + escapeHtml(data.summaryError)
+              : '这个账号还没有上传过存档'
+          }</div></div>`;
+        } else {
+          const rows = summary.recent
+            .map(
+              (day) =>
+                `<tr><td class="num">${escapeHtml(day.date)}</td><td class="num">${day.keyboard}</td><td class="num">${day.mouse}</td></tr>`,
+            )
+            .join('');
+          area.innerHTML = `<div class="detail">
+            ${head}
+            <div class="detail-grid">
+              ${miniStat('等级', summary.level === null ? '—' : 'Lv.' + summary.level)}
+              ${miniStat('当前经验', summary.experience ?? '—')}
+              ${miniStat('累计经验', summary.totalExperience ?? '—')}
+              ${miniStat('星星币', summary.balance ?? '—')}
+              ${miniStat('图鉴', summary.discovered + ' 件')}
+              ${miniStat('装扮', summary.inventoryKinds + ' 种 / ' + summary.inventoryTotal + ' 件')}
+              ${miniStat('记录天数', summary.daysTracked + ' 天')}
+              ${miniStat('键盘总量', summary.keyboard.toLocaleString())}
+              ${miniStat('鼠标总量', summary.mouse.toLocaleString())}
+              ${miniStat('社区记忆', summary.memories + ' 条')}
+              ${miniStat('三幕进度', summary.stories + ' 章')}
+              ${miniStat('小屋家具', summary.furniture + ' 件')}
+              ${miniStat('存档版本', 'v' + (summary.version ?? '?'))}
+            </div>
+            ${
+              summary.recent.length
+                ? `<table><thead><tr><th>最近日期</th><th>键盘</th><th>鼠标</th></tr></thead><tbody>${rows}</tbody></table>`
+                : '<div class="empty">没有键鼠记录</div>'
+            }
+          </div>`;
+        }
+
+        const close = document.getElementById('closeDetail');
+        if (close)
+          close.addEventListener('click', () => {
+            area.innerHTML = '';
+          });
       }
 
       async function loadDashboard() {

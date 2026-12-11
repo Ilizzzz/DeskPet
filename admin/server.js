@@ -1,7 +1,11 @@
+import { rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { createWorkBuddyCloud } from './vendor/index.js';
 
 /**
@@ -33,6 +37,91 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
 };
+
+const ARCHIVE_PREFIX = 'DESKPET-ARCHIVE-1:';
+
+function tryGet(db, sql) {
+  try {
+    return db.prepare(sql).get() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function tryAll(db, sql) {
+  try {
+    return db.prepare(sql).all() ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 把云端存档还原成可读摘要。
+ *
+ * 存档是 gzip 压缩后的整份 SQLite 快照，浏览器无法直接读取，
+ * 所以在这里解压成临时文件、只读打开、取关键表，再交给页面展示。
+ * 任何一张表缺失都只影响那一项，不会让整次请求失败。
+ */
+function readArchiveSummary(archive) {
+  if (typeof archive !== 'string' || !archive.startsWith(ARCHIVE_PREFIX)) return null;
+  const buffer = gunzipSync(Buffer.from(archive.slice(ARCHIVE_PREFIX.length), 'base64'));
+  const file = join(
+    tmpdir(),
+    `deskpet-admin-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.sqlite`,
+  );
+  writeFileSync(file, buffer);
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const growth = tryGet(
+      db,
+      'SELECT level, experience, total_experience FROM growth_state WHERE id = 1',
+    );
+    const wallet = tryGet(db, 'SELECT balance FROM wallet WHERE id = 1');
+    const version = tryGet(db, 'PRAGMA user_version');
+    const totals = tryGet(
+      db,
+      'SELECT COUNT(*) AS days, COALESCE(SUM(keyboard_count), 0) AS keyboard, COALESCE(SUM(mouse_count), 0) AS mouse FROM daily_statistics',
+    );
+    const inventory = tryGet(
+      db,
+      'SELECT COUNT(*) AS kinds, COALESCE(SUM(quantity), 0) AS total FROM inventory',
+    );
+    const discovered = tryGet(db, 'SELECT COUNT(*) AS n FROM item_discoveries');
+    const recent = tryAll(
+      db,
+      'SELECT date, keyboard_count, mouse_count FROM daily_statistics ORDER BY date DESC LIMIT 7',
+    );
+    const community = tryGet(
+      db,
+      'SELECT (SELECT COUNT(*) FROM community_memory) AS memories, (SELECT COUNT(*) FROM community_story) AS stories, (SELECT COUNT(*) FROM community_home_items) AS furniture',
+    );
+    return {
+      version: version?.user_version ?? null,
+      level: growth?.level ?? null,
+      experience: growth?.experience ?? null,
+      totalExperience: growth?.total_experience ?? null,
+      balance: wallet?.balance ?? null,
+      daysTracked: totals?.days ?? 0,
+      keyboard: totals?.keyboard ?? 0,
+      mouse: totals?.mouse ?? 0,
+      inventoryKinds: inventory?.kinds ?? 0,
+      inventoryTotal: inventory?.total ?? 0,
+      discovered: discovered?.n ?? 0,
+      memories: community?.memories ?? 0,
+      stories: community?.stories ?? 0,
+      furniture: community?.furniture ?? 0,
+      recent: recent.map((row) => ({
+        date: row.date,
+        keyboard: row.keyboard_count,
+        mouse: row.mouse_count,
+      })),
+    };
+  } finally {
+    db.close();
+    rmSync(file, { force: true });
+  }
+}
 
 function sendJson(res, status, payload) {
   res.writeHead(status, {
@@ -101,6 +190,35 @@ const server = createServer(async (req, res) => {
       if (typeof token !== 'string' || token.length < 16)
         return sendJson(res, 401, { ok: false, error: 'not_signed_in' });
       return sendJson(res, 200, await rpc('pet_admin_overview', { p_token: token }));
+    }
+
+    if (url.pathname === '/api/account' && req.method === 'GET') {
+      const header = req.headers['x-session-token'];
+      const token = typeof header === 'string' ? header : url.searchParams.get('token');
+      if (typeof token !== 'string' || token.length < 16)
+        return sendJson(res, 401, { ok: false, error: 'not_signed_in' });
+
+      const username = url.searchParams.get('username');
+      if (!username) return sendJson(res, 400, { ok: false, error: '缺少用户名' });
+
+      const detail = await rpc('pet_admin_account_detail', {
+        p_token: token,
+        p_target: username,
+      });
+      if (!detail.ok) return sendJson(res, 200, detail);
+
+      const account = detail.account;
+      let summary = null;
+      let summaryError = null;
+      if (account.archive) {
+        try {
+          summary = readArchiveSummary(account.archive);
+        } catch (error) {
+          summaryError = error instanceof Error ? error.message : '存档解析失败';
+        }
+      }
+      delete account.archive;
+      return sendJson(res, 200, { ok: true, account, summary, summaryError });
     }
 
     const pathname = url.pathname === '/' ? '/index.html' : url.pathname;

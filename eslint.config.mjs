@@ -12,6 +12,7 @@ export default tseslint.config(
       'build/**',
       '.tmp-*/**',
       'deskpet-forge-template/**',
+      'admin/vendor/**',
     ],
   },
   js.configs.recommended,
@@ -19,5 +20,9 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx,mts,mjs}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    files: ['admin/**/*.js'],
+    languageOptions: { globals: globals.node },
   },
 );

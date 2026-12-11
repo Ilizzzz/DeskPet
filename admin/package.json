@@ -1,0 +1,11 @@
+{
+  "name": "deskpet-admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "description": "DeskPet 云存档只读管理页",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

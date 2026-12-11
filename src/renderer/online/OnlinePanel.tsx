@@ -179,11 +179,11 @@ export function OnlinePanel({ onDataChanged }: { onDataChanged: () => void }) {
           <span className="eyebrow">CLOUD SAVE</span>
           <h2>云存档</h2>
         </div>
-        <p className="online-hint">
-          登录后把整份存档传到云端，换电脑或重装后一键恢复。恢复会整份覆盖本地存档， 原文件会另存为
-          pre-cloud 备份。
-        </p>
       </div>
+      <p className="online-hint">
+        登录后把整份存档传到云端，换电脑或重装后一键恢复。恢复会整份覆盖本地存档， 原文件会另存为
+        pre-cloud 备份。
+      </p>
 
       {session ? (
         <>

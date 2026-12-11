@@ -7,42 +7,21 @@ import {
   register,
   uploadArchive,
   USERNAME_PATTERN,
-  type CloudProfilePayload,
 } from './cloud-client';
+import { lastSyncedAt } from './auto-sync';
 import { FriendSection } from './FriendSection';
+import { collectProfile } from './profile';
 import './online.css';
 
-/** 汇总本地进度作为好友可见的展示投影；任一接口失败时降级为最小信息。 */
-async function collectProfile(nickname: string): Promise<CloudProfilePayload> {
-  try {
-    const [appearance, summary, community, achievements] = await Promise.all([
-      window.desktopApi.getAppearance(),
-      window.desktopApi.getDailySummary(),
-      window.desktopApi.getCommunity(),
-      window.desktopApi.listAchievements(),
-    ]);
-    return {
-      nickname,
-      level: summary.level,
-      partner: appearance.character,
-      appearance: {
-        scene: appearance.scene,
-        equipped: appearance.equipped,
-        discovered: appearance.discoveredItemIds.length,
-      },
-      town: {
-        region: community.region,
-        souvenirs: community.souvenirs.length,
-        homeTheme: community.homeTheme,
-      },
-      achievements: {
-        unlocked: achievements.filter((item) => item.claimed).length,
-        total: achievements.length,
-      },
-    };
-  } catch {
-    return { nickname, level: 1, partner: null };
-  }
+/** 把时间戳转成简短的相对描述，用于展示上次同步时间。 */
+function describeSyncTime(timestamp: number): string {
+  if (!timestamp) return '还没有自动同步过';
+  const minutes = Math.floor((Date.now() - timestamp) / 60_000);
+  if (minutes < 1) return '刚刚同步';
+  if (minutes < 60) return `${minutes} 分钟前同步`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} 小时前同步`;
+  return `${Math.floor(hours / 24)} 天前同步`;
 }
 
 /** 云端函数的错误码转成用户能理解的提示。 */
@@ -205,6 +184,10 @@ export function OnlinePanel({ onDataChanged }: { onDataChanged: () => void }) {
               退出登录
             </button>
           </div>
+          <p className="online-sync-note">
+            云端只作兜底：联网时每 24 小时自动把本地覆盖上去一次。
+            {describeSyncTime(lastSyncedAt())}
+          </p>
           <FriendSection token={session.token} />
         </>
       ) : (

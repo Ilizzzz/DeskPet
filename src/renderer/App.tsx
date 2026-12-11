@@ -29,6 +29,7 @@ import {
   SHIN_CHARACTER_IDS,
 } from '../data/catalogs/quotes';
 import { resolvePetState } from '../features/appearance/pet-state-machine';
+import { startAutoSync } from './online/auto-sync';
 import './pet.css';
 
 /** 角色素材是 256×256 画布，按 PET_ART_SIZE 等比缩放。 */
@@ -164,6 +165,9 @@ export function App() {
       .endPetDrag()
       .catch((error: unknown) => console.error('无法结束桌宠拖动', error));
   };
+
+  // 云存档自动同步：本地照常使用，联网时每 24 小时把本地覆盖到云端一次。
+  useEffect(() => startAutoSync(), []);
 
   useEffect(() => {
     let active = true;

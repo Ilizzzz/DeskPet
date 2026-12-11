@@ -8,7 +8,26 @@ import { SCHEMA_VERSION, StatisticsStore } from '../../services/statistics/stati
 /** 一次性的真实存档升级检查：只读取用户库副本，不改动原件。 */
 const source = join(process.env.APPDATA ?? '', 'DeskPet', 'statistics.sqlite');
 
-describe.skipIf(!existsSync(source))('real profile upgrade', () => {
+/**
+ * 源库的架构版本。
+ *
+ * 这个用例验证的是「旧库升级到当前版本」：升级后 v22+ 新增的社区表应当为空。
+ * 但本机存档一旦被开发版正常使用过，这些表就会有数据，断言必然失败。
+ * 因此只在源库版本低于当前版本时才运行，否则跳过。
+ */
+function sourceVersion(): number {
+  if (!existsSync(source)) return 0;
+  const db = new DatabaseSync(source, { readOnly: true });
+  try {
+    return (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  } finally {
+    db.close();
+  }
+}
+
+const needsMigration = existsSync(source) && sourceVersion() < SCHEMA_VERSION;
+
+describe.skipIf(!needsMigration)('real profile upgrade', () => {
   it('migrates the local profile to the current schema and keeps progression', () => {
     const directory = mkdtempSync(join(tmpdir(), 'deskpet-real-profile-'));
     const file = join(directory, 'statistics.sqlite');

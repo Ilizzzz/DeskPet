@@ -31,8 +31,15 @@ PORT=3100 node server.js
 | `vendor/`    | `@tencent-ai/workbuddy-cloud-sdk` 的 `lib` 产物副本，零外部依赖 |
 
 `vendor` 是 SDK 的运行时副本，不在 `package.json` 里声明依赖，因此部署时不需要联网安装。
-升级 SDK 时重新从 `node_modules/@tencent-ai/workbuddy-cloud-sdk/lib/` 复制
-`index.js` 与对应的 `chunk-*.js`。
+
+**它不进版本库**：SDK 产物里含有内置的小程序 AppID 常量，公开仓库会被 secret scanning 误报。
+从仓库克隆后需要先复制一份再部署：
+
+```bash
+mkdir -p admin/vendor
+cp ../node_modules/@tencent-ai/workbuddy-cloud-sdk/lib/index.js admin/vendor/
+cp ../node_modules/@tencent-ai/workbuddy-cloud-sdk/lib/chunk-*.js admin/vendor/
+```
 
 ## 安全边界
 

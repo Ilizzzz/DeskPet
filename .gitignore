@@ -13,3 +13,4 @@ release/
 !docs/release/**
 .workbuddy/
 .wbapp_*.genie
+admin/vendor/
